@@ -23,3 +23,36 @@ function inventory_reporting_require_read(): void
     }
     auth_render_access_denied('You do not have permission to view Jazz Current Inventory.');
 }
+
+/**
+ * Jazz /product/inventory rows omit description — join Jazz SKU master by sku_code.
+ *
+ * @param list<array<string, mixed>> $rows
+ * @return list<array<string, mixed>>
+ */
+function inventory_reporting_enrich_descriptions(array $rows): array
+{
+    if ($rows === []) {
+        return $rows;
+    }
+
+    $descriptions = [];
+    $skuResult = jazz_oms_list_skus();
+    if ($skuResult['ok']) {
+        foreach ($skuResult['rows'] as $sku) {
+            $code = trim((string) ($sku['sku_code'] ?? ''));
+            if ($code === '') {
+                continue;
+            }
+            $descriptions[$code] = trim((string) ($sku['description'] ?? ''));
+        }
+    }
+
+    foreach ($rows as &$row) {
+        $code = trim((string) ($row['sku_code'] ?? ''));
+        $row['description'] = $descriptions[$code] ?? trim((string) ($row['description'] ?? ''));
+    }
+    unset($row);
+
+    return $rows;
+}

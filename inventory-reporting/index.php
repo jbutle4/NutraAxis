@@ -11,8 +11,12 @@ $activeSlug = $activeSlug ?? 'inventory-reporting';
 $listPath = data_profile_page_path('/inventory-reporting');
 $configError = jazz_oms_config_error();
 $listResult = $configError === null ? jazz_oms_list_inventory() : ['ok' => true, 'error' => null, 'rows' => []];
+if ($configError === null && ($listResult['ok'] ?? false) && ($listResult['rows'] ?? []) !== []) {
+    $listResult['rows'] = inventory_reporting_enrich_descriptions($listResult['rows']);
+}
 $inventorySortColumns = [
     'sku_code'           => 'SKU',
+    'description'        => 'Description',
     'facility_code'      => 'Facility',
     'available_quantity' => 'Available',
     'on_hand_quantity'   => 'On hand',
@@ -22,6 +26,7 @@ $inventorySortColumns = [
 $listFilters = table_sort_state($inventorySortColumns, 'sku_code', 'asc', $_GET);
 $inventorySortAccessors = [
     'sku_code'           => fn(array $row): string => (string) ($row['sku_code'] ?? ''),
+    'description'        => fn(array $row): string => (string) ($row['description'] ?? ''),
     'facility_code'      => fn(array $row): string => (string) ($row['facility_code'] ?? ''),
     'available_quantity' => fn(array $row) => $row['available_quantity'] ?? 0,
     'on_hand_quantity'   => fn(array $row) => $row['on_hand_quantity'] ?? 0,
@@ -90,11 +95,15 @@ require dirname(__DIR__) . '/includes/header.php';
           </thead>
           <tbody>
             <?php if (($listResult['rows'] ?? []) === []): ?>
-            <tr><td colspan="6">No inventory records returned from Jazz OMS.</td></tr>
+            <tr><td colspan="7">No inventory records returned from Jazz OMS.</td></tr>
             <?php else: ?>
             <?php foreach ($listResult['rows'] as $row): ?>
             <tr>
               <td><?= htmlspecialchars((string) ($row['sku_code'] ?? '')) ?></td>
+              <td><?php
+                $description = trim((string) ($row['description'] ?? ''));
+                echo htmlspecialchars($description !== '' ? $description : '—');
+              ?></td>
               <td><?= htmlspecialchars((string) ($row['facility_code'] ?? '—')) ?></td>
               <td><?= htmlspecialchars(jazz_oms_format_quantity($row['available_quantity'] ?? null)) ?></td>
               <td><?= htmlspecialchars(jazz_oms_format_quantity($row['on_hand_quantity'] ?? null)) ?></td>
