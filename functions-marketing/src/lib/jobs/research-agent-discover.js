@@ -6,14 +6,15 @@ const { extractArticle, parseDate } = require('../mkt/html');
 const store = require('../mkt/store');
 
 const PROMPT_KEY = 'research.discover';
-const RERUN_AFTER_DAYS = 6;
-const MAX_RUN_MS = 9 * 60 * 1000;
+const DEFAULT_INTERVAL_DAYS = 21;
+const DEFAULT_MAX_INTERESTS = 7;
+const MAX_RUN_MS = 18 * 60 * 1000;
 const VERIFY_DELAY_MS = 750;
 const TITLE_MATCH_RATIO = 0.6;
 const ACCESS_BLOCKED_STATUSES = new Set([401, 403, 429, 503]);
 
-async function dueInterests(pool, interestId) {
-  const request = pool.request().input('days', sql.Int, RERUN_AFTER_DAYS);
+async function dueInterests(pool, interestId, intervalDays) {
+  const request = pool.request().input('days', sql.Int, intervalDays);
   let where = `Status = N'active' AND AgentEnabled = 1
     AND (LastAgentRunAt IS NULL OR LastAgentRunAt <= DATEADD(DAY, -@days, SYSUTCDATETIME()))`;
   if (interestId) {
@@ -212,9 +213,18 @@ async function run(params = {}) {
       lookbackDays: settingNumber(settings, 'harvest.lookback_days', 30),
       recentSimhashes: await store.loadRecentSimhashes(pool),
     };
-    const interests = await dueInterests(pool, interestId);
+    const intervalDays = Math.max(1, Math.round(settingNumber(settings, 'research.agent_interval_days', DEFAULT_INTERVAL_DAYS)));
+    const maxInterests = Math.max(1, Math.round(settingNumber(settings, 'research.agent_max_interests', DEFAULT_MAX_INTERESTS)));
+    const due = await dueInterests(pool, interestId, intervalDays);
+    const interests = interestId ? due : due.slice(0, maxInterests);
     if (interests.length === 0) {
-      return { ok: true, error: null, skipped: true, message: 'No agent-enabled interests are due (each runs at most weekly).', ...totals };
+      return {
+        ok: true,
+        error: null,
+        skipped: true,
+        message: `No agent-enabled interests are due (each runs at most every ${intervalDays} days).`,
+        ...totals,
+      };
     }
 
     for (const interest of interests) {
@@ -236,6 +246,7 @@ async function run(params = {}) {
     }
 
     totals.cost_usd = Math.round(totals.cost_usd * 10000) / 10000;
+    totals.deferred = interestId ? 0 : Math.max(0, due.length - totals.interests);
     const allFailed = totals.failed > 0 && totals.failed === totals.interests;
     return {
       ok: !allFailed,

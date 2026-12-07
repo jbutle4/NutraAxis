@@ -19,9 +19,9 @@ function marketing_process_registry(): array
         ],
         'research-agent-discover' => [
             'name'          => 'AI Research Agent — Weekly Discovery',
-            'description'   => 'For each agent-enabled interest, asks the AI (web search) for recent evidence, checks every cited URL, and queues the finds that check out plus any whose site blocks the check (flagged unverified).',
+            'description'   => 'Searches up to 7 agent-enabled interests that have not been searched in 21 days, checks every cited URL, and queues the finds that check out plus any whose site blocks the check (flagged unverified).',
             'function_name' => 'marketing-research-agent',
-            'schedule'      => 'Daily 06:00 CT (each interest at most weekly)',
+            'schedule'      => 'Daily 06:00 CT (up to 7 interests; each at most every 21 days)',
         ],
         'research-score-batch' => [
             'name'          => 'Topic Synthesis — Score Items (Batch)',

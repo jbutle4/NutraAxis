@@ -31,7 +31,7 @@ Function timers run in **UTC**. Central Time is UTC−5 in summer (CDT) and UTC�
 | `seo-verify-published` | Page Inventory — Verify Published Content | 10:20 daily | 05:20 / 04:20 | `MARKETING_VERIFY_SCHEDULE` |
 | `engagement-score` | Engagement — Nightly Scores | 10:40 daily | 05:40 / 04:40 | `MARKETING_ENGAGEMENT_SCORE_SCHEDULE` |
 | `seo-alerts` | Marketing Alerts — Daily Check | 11:00 daily | 06:00 / 05:00 | `MARKETING_ALERTS_SCHEDULE` |
-| `research-agent-discover` | AI Research Agent — Weekly Discovery | 11:00 daily (each interest at most weekly) | 06:00 / 05:00 | `MARKETING_RESEARCH_AGENT_SCHEDULE` |
+| `research-agent-discover` | AI Research Agent — Weekly Discovery | 11:00 daily (up to 7 interests; each interest at most every 21 days) | 06:00 / 05:00 | `MARKETING_RESEARCH_AGENT_SCHEDULE`. Cadence is `research.agent_max_interests` and `research.agent_interval_days`, not the timer. |
 | `engagement-digest` | Engagement — Monday Digest | 12:00 Monday | 07:00 / 06:00 | `MARKETING_DIGEST_SCHEDULE` |
 | `research-cluster-topics` | Topic Synthesis — Cluster Topics | 12:30 daily (when 8+ items newly scored) | 07:30 / 06:30 | `MARKETING_CLUSTER_SCHEDULE` |
 
@@ -124,7 +124,7 @@ Never paste keys into chat, tickets, shared folders or commits.
 - `ai.monthly_budget_usd` (Admin & Jobs → Settings) caps AI spend per **UTC** calendar month. Once month-to-date AI cost reaches it, **every** AI call is refused — scheduled and on demand — with “Monthly AI budget reached”. Non-AI work (harvesting, crawling, ingests) keeps running.
 - Costs are estimates from token counts × `ai.pricing` (per-million-token rates by model; batch calls at half price; web searches at `web_search`). Update `ai.pricing` when provider prices change, then compare the dashboard with the provider invoice.
 - **AI & API Usage** shows today, the last 7 days, a month-end forecast (month-to-date plus the 7-day daily rate for the days left), runway to the budget, and spend by day, month, job and prompt. The `ai_budget` alert uses the same forecast.
-- Biggest costs are typically the batch scoring and research-agent jobs. To cut spend: pause harvest sources or interests, lower `research.score_batch_max_items` / `research.agent_max_results` / `research.cluster_max_items`, or switch a prompt to a cheaper model in Prompt Lab.
+- Biggest costs are typically the batch scoring and research-agent jobs. To cut spend: raise `research.agent_interval_days` or lower `research.agent_max_interests` / `research.agent_max_results`, pause harvest sources or interests, lower `research.score_batch_max_items` / `research.cluster_max_items`, or switch a prompt to a cheaper model in Prompt Lab. The research agent is the largest share: each interest is searched at most every 21 days, and one morning covers at most 7 interests.
 - Google APIs (Search Console, GA4) cost nothing and are logged with units only. OpenRush is used from Cursor and billed there, not through the portal.
 
 ## 8. Deploying

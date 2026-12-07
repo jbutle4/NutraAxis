@@ -404,6 +404,20 @@ return [
                 'watch' => 'Only works while **rank_drop** is listed in alerts.rules.',
             ],
             [
+                'field' => 'research.agent_interval_days',
+                'enter' => 'Days, seeded **21**.',
+                'now'   => 'The daily research agent skips an interest it has already searched within this many days.',
+                'later' => 'Interests still inside the window stay off the morning run. A manual run of one interest ignores the window.',
+                'watch' => 'Shorter windows are the main driver of AI spend. 21 days is about two searches per interest each month.',
+            ],
+            [
+                'field' => 'research.agent_max_interests',
+                'enter' => 'A number, seeded **7**.',
+                'now'   => 'The most interests one daily research-agent run will search. The rest that are already due wait until the next morning.',
+                'later' => 'The run result says how many were left for tomorrow.',
+                'watch' => 'Raising this makes one morning more expensive. It does not search an interest again before research.agent_interval_days.',
+            ],
+            [
                 'field' => 'research.agent_max_results',
                 'enter' => 'A number, seeded **8**.',
                 'now'   => 'The most items the AI research agent may return per interest per run. Also sets how many web searches it may make (at least 3).',

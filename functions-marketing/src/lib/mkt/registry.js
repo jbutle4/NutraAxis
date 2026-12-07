@@ -51,7 +51,9 @@ const JOBS = {
     message: (r) => `${r.interests ?? 0} interests researched — ${r.candidates ?? 0} cited, ${r.verified ?? 0} verified, `
       + (r.unverified ? `${r.unverified} unverified (site blocks checks), ` : '')
       + `${r.rejected ?? 0} rejected, ${r.duplicates ?? 0} already known`
-      + (r.failed ? `, ${r.failed} failed` : '') + ` (~$${Number(r.cost_usd || 0).toFixed(2)}).`,
+      + (r.failed ? `, ${r.failed} failed` : '')
+      + (r.deferred ? `; ${r.deferred} still due tomorrow` : '')
+      + ` (~$${Number(r.cost_usd || 0).toFixed(2)}).`,
   },
   'research-score-batch': {
     name: 'Topic Synthesis — Score Items (Batch)',
