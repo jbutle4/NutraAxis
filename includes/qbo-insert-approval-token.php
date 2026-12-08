@@ -9,7 +9,16 @@ function qbo_insert_list_approvers_from_alert_subscribers(): array
         return [];
     }
 
+    if (!function_exists('approval_uat_testing_role_routing_enabled')) {
+        require_once __DIR__ . '/approval.php';
+    }
+
     $pdo = db();
+    $excludeTesting = !approval_uat_testing_role_routing_enabled();
+    $testingClause = $excludeTesting
+        ? 'AND r.RoleName <> :testing_role'
+        : '';
+
     $stmt = $pdo->prepare(<<<SQL
         SELECT DISTINCT
             u.UserID,
@@ -24,18 +33,23 @@ function qbo_insert_list_approvers_from_alert_subscribers(): array
           AND am.AlertStatus = 1
           AND u.UserLogin IS NOT NULL
           AND LTRIM(RTRIM(u.UserLogin)) <> ''
+          {$testingClause}
         ORDER BY u.UserName
     SQL);
-    $stmt->execute(['alert_name' => ALERT_NAME_QBO_INSERT_APPROVAL_REQUEST]);
+    $params = ['alert_name' => ALERT_NAME_QBO_INSERT_APPROVAL_REQUEST];
+    if ($excludeTesting) {
+        $params['testing_role'] = APPROVAL_UAT_TESTING_ROLE_NAME;
+    }
+    $stmt->execute($params);
 
-    return array_values(array_filter(
+    return approval_dedupe_users_by_email(array_values(array_filter(
         $stmt->fetchAll(),
         static function (array $row): bool {
             $email = strtolower(trim((string) ($row['UserLogin'] ?? '')));
 
             return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL);
         }
-    ));
+    )));
 }
 
 function qbo_insert_list_approvers(): array

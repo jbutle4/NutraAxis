@@ -269,6 +269,13 @@ function approval_query_users_with_role_permission(string $column, string $actio
     }
 
     $pdo = db();
+    // Production approval mail excludes Testing Approver (UAT-only). UAT routing uses
+    // approval_list_testing_role_users() instead when APPROVAL_UAT_TESTING_ROLE_ONLY / sandbox is on.
+    $excludeTesting = !approval_uat_testing_role_routing_enabled();
+    $testingClause = $excludeTesting
+        ? 'AND r.RoleName <> :testing_role'
+        : '';
+
     $stmt = $pdo->prepare(<<<SQL
         SELECT
             u.UserID,
@@ -280,11 +287,39 @@ function approval_query_users_with_role_permission(string $column, string $actio
         WHERE r.{$column} LIKE :permission_pattern
           AND u.UserLogin IS NOT NULL
           AND LTRIM(RTRIM(u.UserLogin)) <> ''
+          {$testingClause}
         ORDER BY u.UserName
     SQL);
-    $stmt->execute(['permission_pattern' => '%' . $action . '%']);
+    $params = ['permission_pattern' => '%' . $action . '%'];
+    if ($excludeTesting) {
+        $params['testing_role'] = APPROVAL_UAT_TESTING_ROLE_NAME;
+    }
+    $stmt->execute($params);
 
-    return $stmt->fetchAll();
+    return approval_dedupe_users_by_email($stmt->fetchAll());
+}
+
+/**
+ * Keep one user row per email login (first wins) so approval mail is not triplicated
+ * when duplicate accounts share an inbox.
+ *
+ * @param list<array<string, mixed>> $rows
+ * @return list<array<string, mixed>>
+ */
+function approval_dedupe_users_by_email(array $rows): array
+{
+    $seen = [];
+    $out = [];
+    foreach ($rows as $row) {
+        $email = strtolower(trim((string) ($row['UserLogin'] ?? '')));
+        if ($email === '' || isset($seen[$email])) {
+            continue;
+        }
+        $seen[$email] = true;
+        $out[] = $row;
+    }
+
+    return $out;
 }
 
 function approval_alert_name_for_type(string $approvalType): ?string
@@ -380,7 +415,7 @@ function approval_list_alert_subscriber_users(string $alertName): array
 function approval_list_users_for_type(string $approvalType, string $action = 'U'): array
 {
     if (approval_uat_testing_role_routing_enabled()) {
-        return approval_list_testing_role_users();
+        return approval_dedupe_users_by_email(approval_list_testing_role_users());
     }
 
     $column = approval_permission_column($approvalType);
@@ -400,10 +435,10 @@ function approval_list_users_for_type(string $approvalType, string $action = 'U'
 
     $alertApprovers = approval_list_alert_subscriber_approvers($alertName, $column, $action);
     if ($alertApprovers !== []) {
-        return $alertApprovers;
+        return approval_dedupe_users_by_email($alertApprovers);
     }
 
-    return approval_list_alert_subscriber_users($alertName);
+    return approval_dedupe_users_by_email(approval_list_alert_subscriber_users($alertName));
 }
 
 function approval_list_log(
