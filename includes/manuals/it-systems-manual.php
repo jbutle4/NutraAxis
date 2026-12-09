@@ -216,6 +216,11 @@ function it_systems_manual_pages(): array
             'purpose' => 'Staging storefront on Edge Delivery Services.',
             'actions' => ['Preview site'],
         ],
+        'link-accs-test-site' => [
+            'who'     => 'QA / ecommerce',
+            'purpose' => 'ACCS staging categories preview (.aem.page).',
+            'actions' => ['Browse categories'],
+        ],
         'link-provider-signup-uat' => [
             'who'     => 'Onboarding / IT',
             'purpose' => 'Provider application tagged for ACCS Stage provisioning.',

@@ -268,6 +268,13 @@ function operations_dashboard_sections(): array
                     'tier'  => ENVIRONMENT_TIER_UAT,
                 ],
                 [
+                    'title' => 'ACCS Test Site',
+                    'desc'  => 'UAT System — ACCS staging storefront categories preview (.aem.page).',
+                    'href'  => 'https://main--nutrasync-eds-staging--capocommerce.aem.page/categories',
+                    'icon'  => 'catalog',
+                    'tier'  => ENVIRONMENT_TIER_UAT,
+                ],
+                [
                     'title' => 'Provider Signup (UAT)',
                     'desc'  => 'UAT System — Start a provider application tagged for ACCS Stage provisioning.',
                     'href'  => 'https://provider-signup.nutraaxislabs.com/provider-signup/application.php?accs_env=stage',
@@ -348,7 +355,7 @@ function operations_dashboard_normalize_link(array $link): array
             $link['tier'] = ENVIRONMENT_TIER_PRODUCTION;
         } elseif (preg_match('#zendesk\.com#i', (string) ($link['href'] ?? ''))) {
             $link['tier'] = ENVIRONMENT_TIER_PRODUCTION;
-        } elseif (preg_match('#(sandbox\.admin\.commerce\.adobe\.com|admin\.commerce\.adobe\.com/UAEy|sandbox\.qbo\.intuit\.com|sandbox\.paypal\.com|nutrasync-eds-staging|e1905796|nutraaxis_test|/nutraaxis_test/|/function-test/)#i', (string) ($link['href'] ?? ''))) {
+        } elseif (preg_match('#(sandbox\.admin\.commerce\.adobe\.com|admin\.commerce\.adobe\.com/UAEy|sandbox\.qbo\.intuit\.com|sandbox\.paypal\.com|nutrasync-eds-staging|\.aem\.page|e1905796|nutraaxis_test|/nutraaxis_test/|/function-test/)#i', (string) ($link['href'] ?? ''))) {
             $link['tier'] = ENVIRONMENT_TIER_UAT;
         } elseif (str_starts_with((string) ($link['href'] ?? ''), 'http')) {
             $link['tier'] = ENVIRONMENT_TIER_EXTERNAL;
