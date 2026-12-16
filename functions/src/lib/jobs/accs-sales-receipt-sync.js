@@ -9,6 +9,13 @@ const {
   hasSaleReversal,
 } = require('../qbo-sales-sync-log');
 const { imsLedgerProfile, accsSourceEnvironment, imsEnvironmentSummary } = require('../ims-ledger-profile');
+const mail = require('../mail');
+
+const DEFAULT_SUMMARY_EMAILS = [
+  'tthompson@tropicomgmt.com',
+  'dscott@tropicomgmt.com',
+  'notifications@nutraaxislabs.com',
+];
 
 function inventoryDatabase() {
   return process.env.DB_NAME_INVENTORY_SYNC
@@ -18,6 +25,81 @@ function inventoryDatabase() {
 
 function productionSalesMode() {
   return qboConfig.environment() === 'production';
+}
+
+function recipientList(name, fallback) {
+  const configured = String(process.env[name] || '').trim();
+  const source = configured || fallback.join(',');
+  return source.split(/[;,]/).map((email) => email.trim()).filter((email) => email.includes('@'));
+}
+
+function summaryText(result) {
+  const lines = [
+    'NutraAxis ACCS → QBO Sales Receipt sync',
+    `Finished (UTC): ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`,
+    '',
+    `Processed: ${result.processed ?? 0}`,
+    `Posted: ${result.posted ?? 0}`,
+    `Skipped (already synced): ${result.skipped_orders ?? 0}`,
+    `Failed: ${result.failed ?? 0}`,
+  ];
+
+  if (result.environment) {
+    lines.push(
+      '',
+      `QBO environment: ${result.environment.qbo_environment || '—'}`,
+      `ACCS source: ${result.environment.accs_source_environment || result.environment.accs_environment || '—'}`,
+      `IMS ledger: ${result.environment.ims_ledger_profile || '—'}`,
+    );
+  }
+
+  const posted = Array.isArray(result.posted_orders) ? result.posted_orders : [];
+  if (posted.length > 0) {
+    lines.push('', 'Posted receipts:');
+    for (const order of posted.slice(0, 50)) {
+      const total = order.grand_total != null ? ` $${Number(order.grand_total).toFixed(2)}` : '';
+      const txn = order.qbo_txn_id ? ` (QBO ${order.qbo_txn_id})` : '';
+      const dup = order.duplicate ? ' [duplicate]' : '';
+      lines.push(`- ${order.increment_id || order.header_id}${total}${txn}${dup}`);
+    }
+    if (posted.length > 50) {
+      lines.push(`- …and ${posted.length - 50} more`);
+    }
+  }
+
+  const failures = Array.isArray(result.failures) ? result.failures : [];
+  if (failures.length > 0) {
+    lines.push('', 'Failures:');
+    for (const failure of failures) {
+      lines.push(
+        `- ${failure.increment_id || failure.header_id || '—'}: ${failure.error || 'unknown error'}`
+      );
+    }
+  }
+
+  if (result.error) {
+    lines.push('', `Error: ${result.error}`);
+  }
+
+  if ((result.posted ?? 0) === 0 && (result.failed ?? 0) === 0) {
+    lines.push('', 'No new sales receipts were posted in this run.');
+  }
+
+  lines.push('', 'Process log: https://nutraaxisweb.azurewebsites.net/process-log/');
+  return lines.join('\n');
+}
+
+async function sendSummaryNotice(result) {
+  const ok = Boolean(result.ok);
+  const subject = ok
+    ? `NutraAxis ACCS sales receipt sync — ${result.posted ?? 0} posted`
+    : `NutraAxis ACCS sales receipt sync failed — ${result.failed ?? 0} error(s)`;
+
+  return mail.sendMessageWithAttachments({
+    to: recipientList('ACCS_SALES_RECEIPT_SYNC_EMAIL', DEFAULT_SUMMARY_EMAILS),
+    subject,
+    text: summaryText(result),
+  });
 }
 
 async function loadCandidateOrders(pool, sourceEnvironment) {
@@ -95,7 +177,18 @@ async function run() {
 
   const configError = qboConfig.configError();
   if (configError) {
-    return { ok: false, error: configError, processed: 0, posted: 0, skipped_orders: 0, failed: 0 };
+    const result = {
+      ok: false,
+      error: configError,
+      processed: 0,
+      posted: 0,
+      skipped_orders: 0,
+      failed: 0,
+      failures: [],
+      posted_orders: [],
+    };
+    const notice = await sendSummaryNotice(result);
+    return { ...result, notice };
   }
 
   const pool = await connectPool(inventoryDatabase());
@@ -107,6 +200,7 @@ async function run() {
   let skippedOrders = 0;
   let failed = 0;
   const failures = [];
+  const postedOrders = [];
 
   try {
     const orders = await loadCandidateOrders(pool, sourceEnvironment);
@@ -123,7 +217,11 @@ async function run() {
       });
       if (!mapped.ok) {
         failed += 1;
-        failures.push({ header_id: headerId, error: mapped.error });
+        failures.push({
+          header_id: headerId,
+          increment_id: group.header.IncrementId,
+          error: mapped.error,
+        });
         continue;
       }
 
@@ -152,6 +250,13 @@ async function run() {
         });
 
         posted += 1;
+        postedOrders.push({
+          header_id: headerId,
+          increment_id: String(group.header.IncrementId || mapped.payload.incrementId || ''),
+          grand_total: group.header.GrandTotal != null ? Number(group.header.GrandTotal) : null,
+          qbo_txn_id: result.transaction_id || null,
+          duplicate: Boolean(result.duplicate),
+        });
       } catch (error) {
         failed += 1;
         failures.push({ header_id: headerId, increment_id: group.header.IncrementId, error: error.message });
@@ -173,7 +278,7 @@ async function run() {
       }
     }
 
-    return {
+    const result = {
       ok: failed === 0,
       error: failed === 0 ? null : `${failed} sales receipt failure(s).`,
       environment,
@@ -182,7 +287,11 @@ async function run() {
       skipped_orders: skippedOrders,
       failed,
       failures: failures.slice(0, 25),
+      posted_orders: postedOrders,
     };
+
+    const notice = await sendSummaryNotice(result);
+    return { ...result, notice };
   } finally {
     await pool.close();
   }

@@ -57,6 +57,7 @@ Set `WEBSITE_TIME_ZONE=America/Chicago`. Override schedules via app settings:
 | `inventory-movement-recon` | `INVENTORY_MOVEMENT_RECON_SCHEDULE` | `0 0 4 * * *` (daily 4:00 AM) |
 | `qbo-coa-sync` | `QBO_COA_SYNC_SCHEDULE` | `0 0 18 * * 5` (Fri 6:00 PM) |
 | `accs-sales-order-sync` | `ACCS_SALES_ORDER_SYNC_SCHEDULE` | `0 0 * * * *` (hourly) |
+| `accs-sales-receipt-sync` | `ACCS_SALES_RECEIPT_SYNC_SCHEDULE` | `0 30 3 * * *` (daily 3:30 AM) |
 | `jazz-inventory-snapshot` | `JAZZ_INVENTORY_SNAPSHOT_SCHEDULE` | `0 0 12 * * 0` (Sun 12:00 PM) |
 
 ## Local development

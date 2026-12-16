@@ -322,12 +322,25 @@ async function resolveSalesTaxItemRef(store = connectionStore()) {
   return resolveServiceItemRef('Sales Tax', qboConfig.salesTaxItemId(), store);
 }
 
+/**
+ * QBO requires Amount === UnitPrice * Qty. Rounding UnitPrice to 2 decimals
+ * breaks that when RowTotal/Qty needs more precision (e.g. 120.72 / 10 = 12.072).
+ * Keep Amount as source of truth and derive UnitPrice with enough decimals.
+ */
+function unitPriceForAmount(amount, qty) {
+  const qtySafe = Number(qty || 0);
+  if (!(qtySafe > 0)) {
+    return 0;
+  }
+  return Math.round((Number(amount) / qtySafe) * 1e7) / 1e7;
+}
+
 function buildProductLineDetail(line, itemRef) {
   const qty = Number(line.qty || 0);
   const listUnitPrice = roundMoney(line.unitPrice);
   const discountAmount = roundMoney(line.discountAmount);
   const rowTotal = roundMoney(line.rowTotal);
-  const netUnitPrice = qty > 0 ? roundMoney(rowTotal / qty) : 0;
+  const netUnitPrice = unitPriceForAmount(rowTotal, qty);
   let description = String(line.description || line.sku || '').trim();
   if (discountAmount > 0) {
     description = `${description} | list ${listUnitPrice.toFixed(2)} | discount ${discountAmount.toFixed(2)} | net ${rowTotal.toFixed(2)}`;
@@ -534,13 +547,34 @@ async function createSalesReceipt(mapped, context, options = {}) {
     }
   }
 
-  if (mapped.shipping && roundMoney(mapped.shipping.amount) > 0) {
-    const shippingItemRef = await resolveShippingItemRef(store);
-    lineDetails.push(buildShippingLineDetail(mapped.shipping, shippingItemRef));
+  const grandTotal = roundMoney(mapped.total ?? mapped.totals?.grandTotal ?? 0);
+  const merchandiseSubtotal = roundMoney(
+    mapped.lines.reduce((sum, line) => sum + roundMoney(line.rowTotal), 0)
+  );
+  let orderLevelDiscount = roundMoney(mapped.orderLevelDiscount);
+  if (orderLevelDiscount > merchandiseSubtotal) {
+    if (grandTotal === 0) {
+      orderLevelDiscount = 0;
+    } else {
+      orderLevelDiscount = merchandiseSubtotal;
+    }
   }
 
-  if (roundMoney(mapped.orderLevelDiscount) > 0) {
-    lineDetails.push(buildOrderDiscountLineDetail(mapped.orderLevelDiscount));
+  let shippingAmount = roundMoney(mapped.shipping?.amount ?? 0);
+  if (grandTotal === 0 && shippingAmount > 0 && merchandiseSubtotal === 0) {
+    shippingAmount = 0;
+  }
+
+  if (shippingAmount > 0) {
+    const shippingItemRef = await resolveShippingItemRef(store);
+    lineDetails.push(buildShippingLineDetail(
+      { ...mapped.shipping, amount: shippingAmount },
+      shippingItemRef
+    ));
+  }
+
+  if (orderLevelDiscount > 0) {
+    lineDetails.push(buildOrderDiscountLineDetail(orderLevelDiscount));
   }
 
   const taxAmount = roundMoney(mapped.tax?.amount ?? 0);

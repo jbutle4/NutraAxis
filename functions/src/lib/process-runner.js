@@ -12,6 +12,7 @@ const inventoryMovementRecon = require('./jobs/inventory-movement-recon');
 const supplierInvoiceApRecon = require('./jobs/supplier-invoice-ap-recon');
 const accsJazzTrackingSync = require('./jobs/accs-jazz-tracking-sync');
 const inventoryBalancesWeekly = require('./jobs/inventory-balances-weekly');
+const accsSalesReceiptSync = require('./jobs/accs-sales-receipt-sync');
 
 const REGISTRY = {
   'monthly-sales-summary': {
@@ -66,6 +67,10 @@ const REGISTRY = {
     code: 'inventory-balances-weekly',
     name: 'Inventory Balances Weekly Excel',
   },
+  'accs-sales-receipt-sync': {
+    code: 'accs-sales-receipt-sync',
+    name: 'ACCS Sales Receipt Sync (QBO)',
+  },
 };
 
 function buildResultMessage(code, result) {
@@ -107,6 +112,12 @@ function buildResultMessage(code, result) {
     case 'inventory-balances-weekly':
       return `Sent ${result.filename ?? 'workbook'} (${result.row_count ?? 0} rows) to `
         + `${(result.recipients || []).join(', ') || 'no recipients'}.`;
+    case 'accs-sales-receipt-sync':
+      if (result.skipped && result.message) {
+        return result.message;
+      }
+      return `Processed ${result.processed ?? 0} orders — ${result.posted ?? 0} receipts posted, `
+        + `${result.skipped_orders ?? 0} skipped, ${result.failed ?? 0} failed.`;
     default:
       return 'Process completed.';
   }
@@ -154,6 +165,8 @@ async function invoke(code, params = {}) {
       });
     case 'inventory-balances-weekly':
       return inventoryBalancesWeekly.run();
+    case 'accs-sales-receipt-sync':
+      return accsSalesReceiptSync.run();
     default:
       return {
         ok: false,

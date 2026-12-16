@@ -62,6 +62,15 @@ function process_registry(): array
             'uat_step'      => 7,
             'function_app'  => 'profile',
         ],
+        'accs-sales-receipt-sync' => [
+            'code'          => 'accs-sales-receipt-sync',
+            'name'          => 'ACCS Sales Receipt Sync (QBO)',
+            'description'   => 'Post eligible production ACCS orders to QuickBooks Online Sales Receipts (complete/shipped/closed or QtyShipped > 0).',
+            'function_name' => 'accs-sales-receipt-sync',
+            'schedule'      => 'Daily at 3:30 AM US Central',
+            'uat_e2e'       => false,
+            'function_app'  => 'prod',
+        ],
         'accs-employee-customer-create' => [
             'code'          => 'accs-employee-customer-create',
             'name'          => 'ACCS Employee Customer Create',
