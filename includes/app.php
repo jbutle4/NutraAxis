@@ -21,6 +21,7 @@ function icon_svg(string $name, int $size = 24): string
         'support'   => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>',
         'accounting'=> '<path d="M4 2h16a2 2 0 012 2v16a2 2 0 01-2 2H4a2 2 0 01-2-2V4a2 2 0 012-2z"/><path d="M8 6h8M8 10h8M8 14h5"/>',
         'marketing' => '<path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 11-5.2-3"/>',
+        'sales'     => '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>',
     ];
 
     $body = $icons[$name] ?? $icons['dashboard'];
@@ -933,6 +934,14 @@ $appFunctions = [
         'group' => 'supply-chain',
     ],
     [
+        'slug'  => 'sales-crm',
+        'title' => 'NutraAxis Sales',
+        'desc'  => 'Local prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GHL only.',
+        'href'  => '/sales-crm/',
+        'icon'  => 'sales',
+        'group' => 'admin',
+    ],
+    [
         'slug'  => 'sales-reporting',
         'title' => 'Sales & Order Reporting',
         'desc'  => 'ACCS and Jazz order lookup, daily sales, and monthly sales summaries.',
@@ -1502,6 +1511,7 @@ function app_nav_hidden_module_slugs(): array
         'travel-expense',
         'jazz-order-report',
         'jazz-order-report-uat',
+        'sales-crm',
     ];
 }
 

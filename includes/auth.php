@@ -112,6 +112,7 @@ const MODULE_PERMISSION_COLUMNS = [
     'operations-manual'      => 'OperationsDashboard',
     'it-systems-manual'      => 'OperationsDashboard',
     'weekly-na-status-update' => 'StatusUpdate',
+    'sales-crm'              => 'ContactsList',
 ];
 
 const ADMIN_PERMISSION_COLUMNS = [
