@@ -1,4 +1,5 @@
 <?php
+require dirname(__DIR__) . '/includes/app.php';
 require dirname(__DIR__) . '/includes/sales-crm.php';
 
 sales_crm_boot_page();

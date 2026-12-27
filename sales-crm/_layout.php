@@ -48,7 +48,7 @@ function sales_crm_render_start(string $title, string $active): void
       };
       ?>
       <?php if (!$local): ?>
-        <div class="status-banner" role="status">
+        <div class="status-banner" role="status" style="margin-bottom: 16px;">
           <div>CRM prototype with sample records and simulated GoHighLevel. Changes are saved only in this portal and are not sent to GoHighLevel.</div>
         </div>
       <?php endif; ?>
