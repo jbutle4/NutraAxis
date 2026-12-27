@@ -3,68 +3,148 @@ require dirname(__DIR__) . '/includes/sales-crm.php';
 require __DIR__ . '/_layout.php';
 
 $store = sales_crm_boot_page();
-$contactId = (string) ($_GET['contact_id'] ?? '');
-$opportunityId = (string) ($_GET['opportunity_id'] ?? '');
+$draft = $_SESSION['sales_crm_log_draft'] ?? [];
+unset($_SESSION['sales_crm_log_draft']);
+$contactId = (string) ($draft['contact_id'] ?? ($_GET['contact_id'] ?? ''));
+$opportunityId = (string) ($draft['opportunity_id'] ?? ($_GET['opportunity_id'] ?? ''));
 $contact = sales_crm_contact($store, $contactId);
+$opportunity = sales_crm_opportunity($store, $opportunityId);
 $result = $_SESSION['sales_crm_result'] ?? null;
 unset($_SESSION['sales_crm_result']);
+$canCreate = sales_crm_can('create');
+$history = ($_GET['mode'] ?? '') === 'history' || !$canCreate;
 
-sales_crm_render_start('Log interaction', 'log');
-sales_crm_notice(is_array($result) ? $result : null);
+$query = [];
+if ($contact) {
+    $query['contact_id'] = $contact['id'];
+}
+if ($opportunity) {
+    $query['opportunity_id'] = $opportunity['id'];
+}
+$createUrl = '/sales-crm/interact.php' . ($query ? '?' . http_build_query($query) : '');
+$historyUrl = '/sales-crm/interact.php?' . http_build_query($query + ['mode' => 'history']);
+
+sales_crm_render_start('Interactions', 'log');
 ?>
       <div class="admin-header">
         <div>
           <div class="section-label">Sales</div>
-          <h1>Log interaction</h1>
-          <p class="page-lead">Two taps after the contact is known: channel, then outcome. Notes and follow-up stay optional.</p>
+          <h1>Interactions</h1>
+          <p class="page-lead"><?= $history ? 'Review recorded calls, meetings, and emails.' : 'Record a call, meeting, or email with a contact.' ?></p>
         </div>
       </div>
+      <?php
+      $tabs = [];
+      if ($canCreate) {
+          $tabs[] = ['key' => 'create', 'label' => '+ Log interaction', 'href' => $createUrl, 'kind' => 'create'];
+      }
+      $tabs[] = ['key' => 'history', 'label' => 'View history', 'href' => $historyUrl, 'kind' => 'read'];
+      sales_crm_tabs($tabs, $history ? 'history' : 'create');
+      sales_crm_notice(is_array($result) ? $result : null);
+      ?>
 
-      <form class="admin-form sales-crm-log" method="post" action="/sales-crm/action.php" data-log-form>
-        <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
-        <input type="hidden" name="action" value="log_interaction" />
-        <input type="hidden" name="request_id" value="<?= sales_crm_h(bin2hex(random_bytes(8))) ?>" />
-        <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opportunityId) ?>" />
-        <div class="form-group">
-          <label for="contact_id">Contact</label>
-          <select class="form-input" id="contact_id" name="contact_id" required>
-            <option value="">Choose a contact</option>
-            <?php foreach ($store['contacts'] as $row): ?>
-            <option value="<?= sales_crm_h($row['id']) ?>" <?= $contactId === $row['id'] ? 'selected' : '' ?>><?= sales_crm_h(sales_crm_contact_name($row)) ?></option>
-            <?php endforeach; ?>
-          </select>
+      <?php if ($history): ?>
+      <?php
+        $activities = array_reverse($store['activities'] ?? []);
+        if ($opportunity) {
+            $activities = array_values(array_filter($activities, fn(array $a): bool => ($a['opportunity_id'] ?? '') === $opportunity['id']));
+        } elseif ($contact) {
+            $activities = array_values(array_filter($activities, fn(array $a): bool => ($a['contact_id'] ?? '') === $contact['id']));
+        }
+      ?>
+      <section class="sales-crm-card sales-crm-card--read">
+        <div class="sales-crm-card-head">
+          <h2>Interaction history <span class="sales-crm-count"><?= count($activities) ?></span></h2>
+          <?= sales_crm_badge('read') ?>
         </div>
-
-        <fieldset class="form-group--stacked">
-          <legend>Channel</legend>
-          <div class="sales-crm-choice">
-            <?php foreach (['In person', 'Online meeting', 'Phone', 'Email'] as $channel): ?>
-            <label><input type="radio" name="channel" value="<?= sales_crm_h($channel) ?>" required /> <?= sales_crm_h($channel) ?></label>
+        <?php if ($contact || $opportunity): ?>
+          <p class="form-hint">Showing <?= sales_crm_h($opportunity['name'] ?? sales_crm_contact_name($contact)) ?>. <a href="/sales-crm/interact.php?mode=history">Show all interactions</a></p>
+        <?php endif; ?>
+        <?php if ($activities === []): ?>
+          <p class="sales-crm-empty">No interactions recorded.</p>
+        <?php else: ?>
+        <div class="admin-table-wrap">
+          <table class="admin-table sales-crm-table">
+            <thead><tr><th>Date</th><th>Contact</th><th>Interaction</th><th>Notes</th></tr></thead>
+            <tbody>
+            <?php foreach ($activities as $activity): ?>
+              <tr>
+                <td data-label="Date"><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></td>
+                <td data-label="Contact"><?= sales_crm_contact_link($store, $activity['contact_id'] ?? null) ?></td>
+                <td data-label="Interaction"><?= sales_crm_h($activity['channel']) ?><span class="sales-crm-secondary"><?= sales_crm_h($activity['outcome']) ?></span></td>
+                <td data-label="Notes"><?= sales_crm_h(($activity['notes'] ?? '') !== '' ? $activity['notes'] : '—') ?></td>
+              </tr>
             <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
+      </section>
+      <?php else: ?>
+      <section class="sales-crm-card sales-crm-card--create">
+        <div class="sales-crm-card-head"><h2>New interaction</h2><?= sales_crm_badge('create') ?></div>
+        <?php if ($opportunity): ?>
+          <p class="form-hint">Linked opportunity: <a href="/sales-crm/opportunity.php?id=<?= rawurlencode($opportunity['id']) ?>"><?= sales_crm_h($opportunity['name']) ?></a></p>
+        <?php endif; ?>
+        <form class="admin-form sales-crm-log" method="post" action="/sales-crm/action.php" data-log-form>
+          <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
+          <input type="hidden" name="action" value="log_interaction" />
+          <input type="hidden" name="request_id" value="<?= sales_crm_h(bin2hex(random_bytes(8))) ?>" />
+          <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opportunityId) ?>" />
+          <div class="form-group">
+            <label for="contact_id">Contact</label>
+            <select class="form-input" id="contact_id" name="contact_id" required>
+              <option value="">Choose a contact</option>
+              <?php foreach ($store['contacts'] as $row): ?>
+              <option value="<?= sales_crm_h($row['id']) ?>" <?= $contactId === $row['id'] ? 'selected' : '' ?>><?= sales_crm_h(sales_crm_contact_name($row)) ?></option>
+              <?php endforeach; ?>
+            </select>
           </div>
-        </fieldset>
 
-        <fieldset class="form-group--stacked">
-          <legend>Outcome</legend>
-          <div class="sales-crm-choice">
-            <?php foreach (['Interested', 'Follow up', 'No answer', 'Not a fit'] as $outcome): ?>
-            <label><input type="radio" name="outcome" value="<?= sales_crm_h($outcome) ?>" required /> <?= sales_crm_h($outcome) ?></label>
-            <?php endforeach; ?>
+          <fieldset class="sales-crm-fieldset">
+            <legend>Channel</legend>
+            <div class="sales-crm-choice">
+              <?php foreach (['In person', 'Online meeting', 'Phone', 'Email'] as $channel): ?>
+              <label><input type="radio" name="channel" value="<?= sales_crm_h($channel) ?>" required <?= ($draft['channel'] ?? '') === $channel ? 'checked' : '' ?> /> <?= sales_crm_h($channel) ?></label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
+
+          <fieldset class="sales-crm-fieldset">
+            <legend>Outcome</legend>
+            <div class="sales-crm-choice">
+              <?php foreach (['Interested', 'Follow up', 'No answer', 'Not a fit'] as $outcome): ?>
+              <label><input type="radio" name="outcome" value="<?= sales_crm_h($outcome) ?>" required <?= ($draft['outcome'] ?? '') === $outcome ? 'checked' : '' ?> /> <?= sales_crm_h($outcome) ?></label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
+
+          <div class="form-group"><label for="notes">Notes</label><textarea class="form-input" id="notes" name="notes" rows="3" placeholder="Optional"><?= sales_crm_h($draft['notes'] ?? '') ?></textarea></div>
+
+          <?php $hasFollowUp = !empty($draft['follow_title']) || !empty($draft['follow_due']) || !empty($draft['appointment_start']); ?>
+          <details class="sales-crm-optional" <?= $hasFollowUp ? 'open' : '' ?>>
+            <summary>Add a follow-up task or appointment <span>(optional)</span></summary>
+            <div class="sales-crm-fields">
+              <div class="form-group"><label for="follow_title">Follow-up task</label><input class="form-input" id="follow_title" name="follow_title" placeholder="Optional next action" value="<?= sales_crm_h($draft['follow_title'] ?? '') ?>" /></div>
+              <div class="form-group"><label for="follow_due">Follow-up due</label><input class="form-input" id="follow_due" name="follow_due" type="date" value="<?= sales_crm_h($draft['follow_due'] ?? '') ?>" /></div>
+              <div class="form-group"><label for="appointment_start">Appointment</label><input class="form-input" id="appointment_start" name="appointment_start" type="datetime-local" value="<?= sales_crm_h($draft['appointment_start'] ?? '') ?>" /></div>
+              <div class="form-group form-group--stacked">
+                <label class="checkbox-label"><input type="checkbox" name="offline" value="1" <?= !empty($draft['offline']) ? 'checked' : '' ?> /> Save appointment as tentative / offline</label>
+              </div>
+            </div>
+          </details>
+
+          <details class="sales-crm-testing">
+            <summary>Testing options</summary>
+            <label class="checkbox-label"><input type="checkbox" name="simulate_fail" value="1" /> Simulate a failed save</label>
+          </details>
+          <p class="form-hint">Rep <?= sales_crm_h($store['rep']['name']) ?> and time are captured automatically.</p>
+          <div class="sales-crm-form-footer">
+            <button class="btn-primary sales-crm-save--create" type="submit">Save interaction</button>
+            <a class="btn-secondary" href="<?= sales_crm_h($opportunity ? '/sales-crm/opportunity.php?id=' . rawurlencode($opportunity['id']) : ($contact ? '/sales-crm/contact.php?id=' . rawurlencode($contact['id']) : '/sales-crm/')) ?>">Cancel</a>
           </div>
-        </fieldset>
-
-        <div class="form-group form-group--stacked"><label for="notes">Notes</label><textarea class="form-input" id="notes" name="notes" rows="3"></textarea></div>
-        <div class="form-group"><label for="follow_title">Follow-up task</label><input class="form-input" id="follow_title" name="follow_title" placeholder="Optional next action" /></div>
-        <div class="form-group"><label for="follow_due">Follow-up due</label><input class="form-input" id="follow_due" name="follow_due" type="date" /></div>
-        <div class="form-group"><label for="appointment_start">Appointment</label><input class="form-input" id="appointment_start" name="appointment_start" type="datetime-local" /></div>
-        <div class="form-group form-group--stacked">
-          <label class="checkbox-label"><input type="checkbox" name="offline" value="1" /> Save appointment as tentative / offline</label>
-        </div>
-        <div class="form-group form-group--stacked">
-          <label class="checkbox-label"><input type="checkbox" name="simulate_fail" value="1" /> Simulate a failed save</label>
-        </div>
-        <p class="form-hint">Rep <?= sales_crm_h($store['rep']['name']) ?> and time are captured automatically.<?= $contact ? ' Logging for ' . sales_crm_h(sales_crm_contact_name($contact)) . '.' : '' ?></p>
-        <button class="btn-primary" type="submit">Save interaction</button>
-      </form>
+        </form>
+      </section>
+      <?php endif; ?>
 <?php
 sales_crm_render_end();

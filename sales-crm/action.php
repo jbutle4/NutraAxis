@@ -43,16 +43,24 @@ switch ($action) {
             unset($_SESSION['sales_crm_lead_draft']);
             $return = '/sales-crm/contact.php?id=' . rawurlencode((string) $result['contact_id']);
         } else {
-            $return = '/sales-crm/leads.php';
+            $return = '/sales-crm/leads.php?mode=create';
         }
         break;
     case 'update_opportunity':
         $result = sales_crm_update_opportunity($_POST);
         $return = '/sales-crm/opportunity.php?id=' . rawurlencode((string) ($_POST['id'] ?? ''));
+        if (empty($result['ok'])) {
+            $_SESSION['sales_crm_opportunity_draft'] = $_POST;
+            $return .= '&mode=edit';
+        }
         break;
     case 'add_task':
         $result = sales_crm_add_task($_POST);
         $return = '/sales-crm/opportunity.php?id=' . rawurlencode((string) ($_POST['opportunity_id'] ?? ''));
+        if (empty($result['ok'])) {
+            $_SESSION['sales_crm_task_draft'] = $_POST;
+            $return .= '&mode=task';
+        }
         break;
     case 'complete_task':
         $result = sales_crm_complete_task((string) ($_POST['task_id'] ?? ''));
@@ -63,7 +71,10 @@ switch ($action) {
         $return = $contactId !== '' ? '/sales-crm/contact.php?id=' . rawurlencode($contactId) : '/sales-crm/interact.php';
         if (empty($result['ok'])) {
             $_SESSION['sales_crm_log_draft'] = $_POST;
-            $return = '/sales-crm/interact.php?contact_id=' . rawurlencode($contactId);
+            $return = '/sales-crm/interact.php?' . http_build_query([
+                'contact_id' => $contactId,
+                'opportunity_id' => (string) ($_POST['opportunity_id'] ?? ''),
+            ]);
         }
         break;
     case 'retry':

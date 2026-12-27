@@ -12,26 +12,39 @@ sales_crm_render_start('Field mapping', 'map');
           <p class="page-lead">The prototype writes to a simulated store. These are the live GoHighLevel targets for the later integration.</p>
         </div>
       </div>
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr><th>Sales UI</th><th>GoHighLevel</th><th>Notes</th></tr>
-          </thead>
-          <tbody>
-            <?php foreach (sales_crm_mapping() as $row): ?>
-            <tr>
-              <td><?= sales_crm_h($row['ui']) ?></td>
-              <td><?= sales_crm_h($row['ghl']) ?></td>
-              <td><?= sales_crm_h($row['notes']) ?></td>
-            </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-      <form method="post" action="/sales-crm/action.php" class="sales-crm-reset">
-        <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
-        <input type="hidden" name="action" value="reset" />
-        <button class="btn-secondary" type="submit">Reset synthetic records</button>
-      </form>
+      <section class="sales-crm-card sales-crm-card--read">
+        <div class="sales-crm-card-head"><h2>Field mapping</h2><?= sales_crm_badge('read') ?></div>
+        <div class="admin-table-wrap">
+          <table class="admin-table sales-crm-table">
+            <thead>
+              <tr>
+                <th>Sales UI</th>
+                <th>GoHighLevel</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach (sales_crm_mapping() as $row): ?>
+              <tr>
+                <td data-label="Sales UI"><?= sales_crm_h($row['ui']) ?></td>
+                <td data-label="GoHighLevel"><?= sales_crm_h($row['ghl']) ?></td>
+                <td data-label="Notes"><?= sales_crm_h($row['notes']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <?php if (sales_crm_can('delete')): ?>
+      <section class="sales-crm-card sales-crm-card--reset">
+        <div class="sales-crm-card-head"><h2>Reset prototype data</h2></div>
+        <p class="form-hint">Restore the original sample records. This removes all changes made in the CRM prototype.</p>
+        <form method="post" action="/sales-crm/action.php" class="sales-crm-reset">
+          <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
+          <input type="hidden" name="action" value="reset" />
+          <button class="sales-crm-action sales-crm-action--reset" type="submit">Reset synthetic records</button>
+        </form>
+      </section>
+      <?php endif; ?>
 <?php
 sales_crm_render_end();

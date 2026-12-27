@@ -19,7 +19,7 @@
     });
   });
   if (modeButtons.length) {
-    setMode("badge");
+    setMode("manual");
   }
 
   var sampleBadge = document.querySelector("[data-sample-badge]");

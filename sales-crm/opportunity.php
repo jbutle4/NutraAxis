@@ -10,80 +10,187 @@ if ($opp === null) {
 $contact = sales_crm_contact($store, $opp['contact_id'] ?? null);
 $company = sales_crm_company($store, $opp['company_id'] ?? null);
 $tasks = array_values(array_filter($store['tasks'], fn(array $task): bool => ($task['opportunity_id'] ?? '') === $opp['id']));
+$activities = array_values(array_filter($store['activities'], fn(array $row): bool => ($row['opportunity_id'] ?? '') === $opp['id']));
 $result = $_SESSION['sales_crm_result'] ?? null;
 unset($_SESSION['sales_crm_result']);
 
+$base = '/sales-crm/opportunity.php?id=' . rawurlencode($opp['id']);
+$mode = (string) ($_GET['mode'] ?? 'view');
+if (!in_array($mode, ['view', 'edit', 'task'], true)) {
+    $mode = 'view';
+}
+$edit = $opp;
+$editDraft = $_SESSION['sales_crm_opportunity_draft'] ?? null;
+unset($_SESSION['sales_crm_opportunity_draft']);
+if ($mode === 'edit' && is_array($editDraft) && (string) ($editDraft['id'] ?? '') === (string) $opp['id']) {
+    foreach (['stage', 'value', 'close_date', 'opportunity_type'] as $field) {
+        if (isset($editDraft[$field])) {
+            $edit[$field] = $editDraft[$field];
+        }
+    }
+}
+$taskDraft = $_SESSION['sales_crm_task_draft'] ?? [];
+unset($_SESSION['sales_crm_task_draft']);
+if ((string) ($taskDraft['opportunity_id'] ?? '') !== (string) $opp['id']) {
+    $taskDraft = [];
+}
+
 sales_crm_render_start($opp['name'], 'opps');
-sales_crm_notice(is_array($result) ? $result : null);
 ?>
+      <p class="sales-crm-parent"><a href="/sales-crm/opportunities.php">← All opportunities</a></p>
       <div class="admin-header">
         <div>
           <div class="section-label">Sales</div>
           <h1><?= sales_crm_h($opp['name']) ?></h1>
-          <p class="page-lead"><?= sales_crm_h($company['name'] ?? '') ?> · <?= sales_crm_h($company['persona'] ?? 'Business type not set') ?></p>
+          <p class="page-lead"><?= sales_crm_h($company['name'] ?? 'No company linked') ?> · <?= sales_crm_h($opp['stage']) ?></p>
         </div>
-        <?php if ($contact): ?>
-        <a class="btn-primary" href="/sales-crm/interact.php?contact_id=<?= rawurlencode($contact['id']) ?>&opportunity_id=<?= rawurlencode($opp['id']) ?>">Log interaction</a>
+        <?php if ($contact && sales_crm_can('create')): ?>
+        <a class="sales-crm-action sales-crm-action--create" href="/sales-crm/interact.php?contact_id=<?= rawurlencode($contact['id']) ?>&amp;opportunity_id=<?= rawurlencode($opp['id']) ?>">+ Log interaction</a>
         <?php endif; ?>
       </div>
 
-      <section class="sales-crm-card">
-        <h2>Deal</h2>
+      <?php
+      $tabs = [['key' => 'view', 'label' => 'View details', 'href' => $base, 'kind' => 'read']];
+      if (sales_crm_can('update')) {
+          $tabs[] = ['key' => 'edit', 'label' => 'Update opportunity', 'href' => $base . '&mode=edit', 'kind' => 'update'];
+      }
+      if (sales_crm_can('create')) {
+          $tabs[] = ['key' => 'task', 'label' => '+ Create task', 'href' => $base . '&mode=task', 'kind' => 'create'];
+      }
+      sales_crm_tabs($tabs, $mode);
+      sales_crm_notice(is_array($result) ? $result : null);
+      ?>
+
+      <?php if ($mode === 'view'): ?>
+      <div class="sales-crm-grid">
+        <section class="sales-crm-card sales-crm-card--read">
+          <div class="sales-crm-card-head"><h2>Opportunity details</h2><?= sales_crm_badge('read') ?></div>
+          <dl class="detail-list detail-list-inline">
+            <div><dt>Stage</dt><dd><?= sales_crm_h($opp['stage']) ?></dd></div>
+            <div><dt>Value</dt><dd>$<?= sales_crm_h(number_format((float) $opp['value'], 0)) ?></dd></div>
+            <div><dt>Expected close</dt><dd><?= sales_crm_h($opp['close_date'] !== '' ? $opp['close_date'] : 'Not set') ?></dd></div>
+            <div><dt>Opportunity type</dt><dd><?= sales_crm_h(($opp['opportunity_type'] ?? '') !== '' ? $opp['opportunity_type'] : 'Not set') ?></dd></div>
+            <div><dt>Contact</dt><dd><?= sales_crm_contact_link($store, $opp['contact_id'] ?? null) ?></dd></div>
+            <div><dt>Business type</dt><dd><?= sales_crm_h(($company['persona'] ?? '') !== '' ? $company['persona'] : 'Not set') ?></dd></div>
+            <div><dt>Contact owner</dt><dd><?= sales_crm_h($contact['owner'] ?? '—') ?></dd></div>
+            <div><dt>Opportunity owner</dt><dd><?= sales_crm_h($opp['owner']) ?></dd></div>
+          </dl>
+        </section>
+
+        <div>
+          <section class="sales-crm-card sales-crm-card--read">
+            <div class="sales-crm-card-head"><h2>Follow-up plan</h2><?= sales_crm_badge('read') ?></div>
+            <?php if ($tasks === []): ?>
+              <p class="sales-crm-empty">No tasks yet.</p>
+            <?php else: ?>
+            <ul class="sales-crm-list">
+              <?php foreach ($tasks as $task): ?>
+              <li class="<?= !empty($task['completed']) ? 'sales-crm-done' : '' ?>">
+                <div class="sales-crm-list-main">
+                  <strong><?= sales_crm_h($task['title']) ?></strong>
+                  <span>Due <?= sales_crm_h($task['due']) ?></span>
+                </div>
+                <span class="sales-crm-status"><?= !empty($task['completed']) ? 'Done' : 'Open' ?></span>
+              </li>
+              <?php endforeach; ?>
+            </ul>
+            <?php endif; ?>
+          </section>
+          <section class="sales-crm-card sales-crm-card--read">
+            <div class="sales-crm-card-head"><h2>Interaction history</h2><?= sales_crm_badge('read') ?></div>
+            <?php if ($activities === []): ?>
+              <p class="sales-crm-empty">No interactions recorded for this opportunity.</p>
+            <?php else: ?>
+            <ul class="sales-crm-list">
+              <?php foreach (array_reverse($activities) as $activity): ?>
+              <li>
+                <div class="sales-crm-list-main">
+                  <strong><?= sales_crm_h($activity['channel']) ?> · <?= sales_crm_h($activity['outcome']) ?></strong>
+                  <?php if (($activity['notes'] ?? '') !== ''): ?><span><?= sales_crm_h($activity['notes']) ?></span><?php endif; ?>
+                  <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>
+                </div>
+              </li>
+              <?php endforeach; ?>
+            </ul>
+            <?php endif; ?>
+          </section>
+        </div>
+      </div>
+
+      <?php elseif ($mode === 'edit' && sales_crm_can('update')): ?>
+      <section class="sales-crm-card sales-crm-card--update">
+        <div class="sales-crm-card-head"><h2>Update opportunity</h2><?= sales_crm_badge('update') ?></div>
         <form class="admin-form" method="post" action="/sales-crm/action.php">
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="update_opportunity" />
           <input type="hidden" name="id" value="<?= sales_crm_h($opp['id']) ?>" />
-          <div class="form-group">
-            <label for="stage">Stage</label>
-            <select class="form-input" id="stage" name="stage">
-              <?php foreach (sales_crm_stages() as $stage): ?>
-              <option value="<?= sales_crm_h($stage) ?>" <?= $opp['stage'] === $stage ? 'selected' : '' ?>><?= sales_crm_h($stage) ?></option>
-              <?php endforeach; ?>
-            </select>
+          <div class="sales-crm-fields">
+            <div class="form-group">
+              <label for="stage">Stage</label>
+              <select class="form-input" id="stage" name="stage">
+                <?php foreach (sales_crm_stages() as $stage): ?>
+                <option value="<?= sales_crm_h($stage) ?>" <?= $edit['stage'] === $stage ? 'selected' : '' ?>><?= sales_crm_h($stage) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="form-group"><label for="value">Value</label><input class="form-input" id="value" name="value" type="number" min="0" step="1" value="<?= sales_crm_h((string) $edit['value']) ?>" /></div>
+            <div class="form-group"><label for="close_date">Expected close</label><input class="form-input" id="close_date" name="close_date" type="date" value="<?= sales_crm_h($edit['close_date']) ?>" /></div>
+            <div class="form-group">
+              <label for="opportunity_type">Opportunity type</label>
+              <select class="form-input" id="opportunity_type" name="opportunity_type">
+                <?php foreach (['Provider', 'Platform', 'Distribution', 'International', 'White label'] as $type): ?>
+                <option value="<?= sales_crm_h($type) ?>" <?= ($edit['opportunity_type'] ?? '') === $type ? 'selected' : '' ?>><?= sales_crm_h($type) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
           </div>
-          <div class="form-group"><label for="value">Value</label><input class="form-input" id="value" name="value" type="number" min="0" step="1" value="<?= sales_crm_h((string) $opp['value']) ?>" /></div>
-          <div class="form-group"><label for="close_date">Expected close</label><input class="form-input" id="close_date" name="close_date" type="date" value="<?= sales_crm_h($opp['close_date']) ?>" /></div>
-          <div class="form-group">
-            <label for="opportunity_type">Opportunity type</label>
-            <select class="form-input" id="opportunity_type" name="opportunity_type">
-              <?php foreach (['Provider', 'Platform', 'Distribution', 'International', 'White label'] as $type): ?>
-              <option value="<?= sales_crm_h($type) ?>" <?= ($opp['opportunity_type'] ?? '') === $type ? 'selected' : '' ?>><?= sales_crm_h($type) ?></option>
-              <?php endforeach; ?>
-            </select>
+          <div class="sales-crm-form-footer">
+            <button class="btn-primary sales-crm-save--update" type="submit">Save changes</button>
+            <a class="btn-secondary" href="<?= sales_crm_h($base) ?>">Cancel</a>
           </div>
-          <p class="form-hint">Contact owner <?= sales_crm_h($contact['owner'] ?? '—') ?>. Opportunity owner <?= sales_crm_h($opp['owner']) ?>.</p>
-          <button class="btn-primary" type="submit">Save opportunity</button>
         </form>
       </section>
 
-      <section class="sales-crm-card">
-        <h2>Plan</h2>
+      <section class="sales-crm-card sales-crm-card--update">
+        <div class="sales-crm-card-head"><h2>Update tasks</h2><?= sales_crm_badge('update') ?></div>
+        <?php $openTasks = array_values(array_filter($tasks, fn(array $task): bool => empty($task['completed']))); ?>
+        <?php if ($openTasks === []): ?>
+          <p class="sales-crm-empty">No open tasks.</p>
+        <?php else: ?>
         <ul class="sales-crm-list">
-          <?php foreach ($tasks as $task): ?>
+          <?php foreach ($openTasks as $task): ?>
           <li>
-            <strong><?= sales_crm_h($task['title']) ?></strong>
-            <span>Due <?= sales_crm_h($task['due']) ?><?= !empty($task['completed']) ? ' · Done' : '' ?></span>
-            <?php if (empty($task['completed'])): ?>
-            <form method="post" action="/sales-crm/action.php">
-              <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
-              <input type="hidden" name="action" value="complete_task" />
-              <input type="hidden" name="task_id" value="<?= sales_crm_h($task['id']) ?>" />
-              <input type="hidden" name="return" value="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>" />
-              <button class="btn-secondary" type="submit">Mark done</button>
-            </form>
-            <?php endif; ?>
+            <div class="sales-crm-list-main">
+              <strong><?= sales_crm_h($task['title']) ?></strong>
+              <span>Due <?= sales_crm_h($task['due']) ?></span>
+            </div>
+            <?= sales_crm_complete_task_form($task, $base . '&mode=edit') ?>
           </li>
           <?php endforeach; ?>
         </ul>
+        <?php endif; ?>
+      </section>
+
+      <?php elseif ($mode === 'task' && sales_crm_can('create')): ?>
+      <section class="sales-crm-card sales-crm-card--create">
+        <div class="sales-crm-card-head"><h2>Create follow-up task</h2><?= sales_crm_badge('create') ?></div>
         <form class="admin-form" method="post" action="/sales-crm/action.php">
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="add_task" />
           <input type="hidden" name="contact_id" value="<?= sales_crm_h($opp['contact_id']) ?>" />
           <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opp['id']) ?>" />
-          <div class="form-group"><label for="title">To-do</label><input class="form-input" id="title" name="title" required /></div>
-          <div class="form-group"><label for="due">Due date</label><input class="form-input" id="due" name="due" type="date" required /></div>
-          <button class="btn-primary" type="submit">Add to plan</button>
+          <div class="sales-crm-fields">
+            <div class="form-group"><label for="title">To-do</label><input class="form-input" id="title" name="title" required value="<?= sales_crm_h($taskDraft['title'] ?? '') ?>" /></div>
+            <div class="form-group"><label for="due">Due date</label><input class="form-input" id="due" name="due" type="date" required value="<?= sales_crm_h($taskDraft['due'] ?? '') ?>" /></div>
+          </div>
+          <div class="sales-crm-form-footer">
+            <button class="btn-primary sales-crm-save--create" type="submit">Create task</button>
+            <a class="btn-secondary" href="<?= sales_crm_h($base) ?>">Cancel</a>
+          </div>
         </form>
       </section>
+      <?php else: ?>
+        <section class="sales-crm-card"><p class="sales-crm-empty">Your role does not allow this action. <a href="<?= sales_crm_h($base) ?>">View opportunity details</a></p></section>
+      <?php endif; ?>
 <?php
 sales_crm_render_end();

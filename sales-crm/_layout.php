@@ -30,7 +30,7 @@ function sales_crm_render_start(string $title, string $active): void
     }
     ?>
   <main class="page-main">
-    <div class="container page-inner sales-crm-shell">
+    <div class="container page-inner page-no-sticky-top sales-crm-shell">
       <?php
       $hubBack = app_module_hub_back_link('sales-crm');
       $guideAnchors = [
@@ -47,21 +47,19 @@ function sales_crm_render_start(string $title, string $active): void
           default           => $guideAnchors[$active] ?? 'sales-crm',
       };
       ?>
-      <?php if (!$local): ?>
-        <div class="status-banner" role="status" style="margin-bottom: 16px;">
-          <div>CRM prototype with sample records and simulated GoHighLevel. Changes are saved only in this portal and are not sent to GoHighLevel.</div>
-        </div>
-      <?php endif; ?>
       <p class="sales-crm-hub-links">
         <a class="breadcrumb" href="<?= htmlspecialchars($hubBack['href']) ?>"><?= htmlspecialchars($hubBack['label']) ?></a>
+        <?php if (!$local): ?>
+          <span class="sales-crm-prototype">CRM prototype · Sample records · Changes are not sent to GoHighLevel</span>
+        <?php endif; ?>
         <a href="/sales/manual/#page-<?= htmlspecialchars($guideAnchor) ?>">User guide for this page</a>
       </p>
       <nav class="sales-crm-nav" aria-label="Sales">
         <a href="/sales-crm/" <?= $active === 'day' ? 'aria-current="page"' : '' ?>>My Day</a>
         <a href="/sales-crm/leads.php" <?= $active === 'leads' ? 'aria-current="page"' : '' ?>>Leads</a>
         <a href="/sales-crm/opportunities.php" <?= $active === 'opps' ? 'aria-current="page"' : '' ?>>Opportunities</a>
-        <a href="/sales-crm/interact.php" <?= $active === 'log' ? 'aria-current="page"' : '' ?>>Log</a>
-        <a href="/sales-crm/mapping.php" <?= $active === 'map' ? 'aria-current="page"' : '' ?>>Mapping</a>
+        <a href="/sales-crm/interact.php" <?= $active === 'log' ? 'aria-current="page"' : '' ?>>Interactions</a>
+        <a href="/sales-crm/mapping.php" <?= $active === 'map' ? 'aria-current="page"' : '' ?>>GoHighLevel Mapping</a>
       </nav>
     <?php
 }
@@ -110,4 +108,48 @@ function sales_crm_contact_link(array $store, ?string $contactId): string
     }
 
     return '<a href="/sales-crm/contact.php?id=' . rawurlencode($contact['id']) . '">' . sales_crm_h(sales_crm_contact_name($contact)) . '</a>';
+}
+
+function sales_crm_can(string $action): bool
+{
+    if (sales_crm_is_local_prototype()) {
+        return true;
+    }
+    return match ($action) {
+        'create' => auth_can_create('ContactsList'),
+        'update' => auth_can_update('ContactsList'),
+        'delete' => auth_can_delete('ContactsList'),
+        default => false,
+    };
+}
+
+/** @param list<array{key: string, label: string, href: string, kind: string}> $tabs */
+function sales_crm_tabs(array $tabs, string $active): void
+{
+    echo '<nav class="sales-crm-tabs" aria-label="Record actions">';
+    foreach ($tabs as $tab) {
+        echo '<a class="sales-crm-tab sales-crm-tab--' . sales_crm_h($tab['kind']) . '" href="' . sales_crm_h($tab['href']) . '"'
+            . ($tab['key'] === $active ? ' aria-current="page"' : '') . '>'
+            . sales_crm_h($tab['label']) . '</a>';
+    }
+    echo '</nav>';
+}
+
+function sales_crm_badge(string $kind): string
+{
+    $labels = ['read' => 'View only', 'create' => 'Create', 'update' => 'Update'];
+    return '<span class="sales-crm-badge sales-crm-badge--' . sales_crm_h($kind) . '">' . sales_crm_h($labels[$kind] ?? $kind) . '</span>';
+}
+
+function sales_crm_complete_task_form(array $task, string $return): string
+{
+    if (!empty($task['completed']) || !sales_crm_can('update')) {
+        return '';
+    }
+    return '<form method="post" action="/sales-crm/action.php" class="sales-crm-inline-form">'
+        . '<input type="hidden" name="csrf" value="' . sales_crm_h(sales_crm_csrf_token()) . '" />'
+        . '<input type="hidden" name="action" value="complete_task" />'
+        . '<input type="hidden" name="task_id" value="' . sales_crm_h((string) $task['id']) . '" />'
+        . '<input type="hidden" name="return" value="' . sales_crm_h($return) . '" />'
+        . '<button class="sales-crm-action sales-crm-action--update" type="submit">Mark done</button></form>';
 }

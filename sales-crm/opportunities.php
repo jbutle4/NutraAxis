@@ -5,7 +5,7 @@ require __DIR__ . '/_layout.php';
 $store = sales_crm_boot_page();
 $stage = trim((string) ($_GET['stage'] ?? ''));
 $source = trim((string) ($_GET['source'] ?? ''));
-$view = (string) ($_GET['view'] ?? 'list');
+$view = ($_GET['view'] ?? 'list') === 'board' ? 'board' : 'list';
 $opps = array_values(array_filter($store['opportunities'], static function (array $opp) use ($stage, $source): bool {
     if ($stage !== '' && ($opp['stage'] ?? '') !== $stage) {
         return false;
@@ -22,82 +22,112 @@ sales_crm_render_start('My Opportunities', 'opps');
         <div>
           <div class="section-label">Sales</div>
           <h1>My Opportunities</h1>
-          <p class="page-lead">NutraAxis pipeline only. Filter by stage or source, then open a deal to update the plan.</p>
+          <p class="page-lead">Review the NutraAxis pipeline or edit an existing opportunity.</p>
         </div>
+        <?php if (sales_crm_can('create')): ?>
+        <a class="sales-crm-action sales-crm-action--create" href="/sales-crm/leads.php?mode=create">+ Create lead</a>
+        <?php endif; ?>
       </div>
 
-      <form class="admin-form sales-crm-search" method="get" action="/sales-crm/opportunities.php">
-        <div class="form-group">
-          <label for="stage">Stage</label>
-          <select class="form-input" id="stage" name="stage">
-            <option value="">All stages</option>
-            <?php foreach (sales_crm_stages() as $item): ?>
-            <option value="<?= sales_crm_h($item) ?>" <?= $stage === $item ? 'selected' : '' ?>><?= sales_crm_h($item) ?></option>
-            <?php endforeach; ?>
-          </select>
+      <section class="sales-crm-card sales-crm-card--read">
+        <div class="sales-crm-card-head">
+          <h2>Pipeline <span class="sales-crm-count"><?= count($opps) ?></span></h2>
+          <?= sales_crm_badge('read') ?>
         </div>
-        <div class="form-group">
-          <label for="source">Source</label>
-          <select class="form-input" id="source" name="source">
-            <option value="">All sources</option>
-            <?php foreach (sales_crm_lead_sources() as $item): ?>
-            <option value="<?= sales_crm_h($item) ?>" <?= $source === $item ? 'selected' : '' ?>><?= sales_crm_h($item) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="view">View</label>
-          <select class="form-input" id="view" name="view">
-            <option value="list" <?= $view === 'list' ? 'selected' : '' ?>>List</option>
-            <option value="board" <?= $view === 'board' ? 'selected' : '' ?>>Board</option>
-          </select>
-        </div>
-        <button class="btn-primary" type="submit">Apply filters</button>
-      </form>
+        <form class="admin-form sales-crm-search sales-crm-filters" method="get" action="/sales-crm/opportunities.php">
+          <div class="form-group">
+            <label for="stage">Stage</label>
+            <select class="form-input" id="stage" name="stage">
+              <option value="">All stages</option>
+              <?php foreach (sales_crm_stages() as $item): ?>
+              <option value="<?= sales_crm_h($item) ?>" <?= $stage === $item ? 'selected' : '' ?>><?= sales_crm_h($item) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="source">Source</label>
+            <select class="form-input" id="source" name="source">
+              <option value="">All sources</option>
+              <?php foreach (sales_crm_lead_sources() as $item): ?>
+              <option value="<?= sales_crm_h($item) ?>" <?= $source === $item ? 'selected' : '' ?>><?= sales_crm_h($item) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="view">Display</label>
+            <select class="form-input" id="view" name="view">
+              <option value="list" <?= $view === 'list' ? 'selected' : '' ?>>List</option>
+              <option value="board" <?= $view === 'board' ? 'selected' : '' ?>>Board</option>
+            </select>
+          </div>
+          <div class="sales-crm-actions">
+            <button class="sales-crm-action sales-crm-action--read" type="submit">Apply filters</button>
+            <?php if ($stage !== '' || $source !== '' || $view !== 'list'): ?>
+              <a class="sales-crm-action" href="/sales-crm/opportunities.php">Clear</a>
+            <?php endif; ?>
+          </div>
+        </form>
 
-      <?php if ($view === 'board'): ?>
-      <div class="sales-crm-board">
-        <?php foreach (sales_crm_stages() as $item): ?>
-        <section class="sales-crm-board-col">
-          <h2><?= sales_crm_h($item) ?></h2>
-          <?php foreach ($opps as $opp): ?>
-            <?php if (($opp['stage'] ?? '') !== $item) { continue; } ?>
-            <a class="sales-crm-board-card" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>">
-              <strong><?= sales_crm_h($opp['name']) ?></strong>
-              <span><?= sales_crm_h($opp['source']) ?></span>
-            </a>
+        <?php if ($opps === []): ?>
+          <p class="sales-crm-empty">No opportunities match these filters.</p>
+        <?php elseif ($view === 'board'): ?>
+        <div class="sales-crm-board">
+          <?php foreach (sales_crm_stages() as $item): ?>
+          <?php $column = array_values(array_filter($opps, fn(array $opp): bool => ($opp['stage'] ?? '') === $item)); ?>
+          <section class="sales-crm-board-col">
+            <h2><?= sales_crm_h($item) ?> <span class="sales-crm-count"><?= count($column) ?></span></h2>
+            <?php foreach ($column as $opp): ?>
+              <div class="sales-crm-board-card">
+                <a href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>"><strong><?= sales_crm_h($opp['name']) ?></strong></a>
+                <span class="sales-crm-secondary"><?= sales_crm_h($opp['source']) ?></span>
+                <div class="sales-crm-row-actions">
+                  <a class="sales-crm-action sales-crm-action--read" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>">View</a>
+                  <?php if (sales_crm_can('update')): ?>
+                  <a class="sales-crm-action sales-crm-action--update" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>&amp;mode=edit">Edit</a>
+                  <?php endif; ?>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </section>
           <?php endforeach; ?>
-        </section>
-        <?php endforeach; ?>
-      </div>
-      <?php else: ?>
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr><th>Opportunity</th><th>Stage</th><th>Source</th><th>Owner</th><th>Next action</th></tr>
-          </thead>
-          <tbody>
-            <?php foreach ($opps as $opp): ?>
-            <?php
-              $next = null;
-              foreach ($store['tasks'] as $task) {
-                  if (($task['opportunity_id'] ?? '') === $opp['id'] && empty($task['completed'])) {
-                      $next = $task;
-                      break;
-                  }
-              }
-            ?>
-            <tr>
-              <td><a href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>"><?= sales_crm_h($opp['name']) ?></a></td>
-              <td><?= sales_crm_h($opp['stage']) ?></td>
-              <td><?= sales_crm_h($opp['source']) ?></td>
-              <td><?= sales_crm_h($opp['owner']) ?></td>
-              <td><?= sales_crm_h($next['title'] ?? '—') ?></td>
-            </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-      <?php endif; ?>
+        </div>
+        <?php else: ?>
+        <div class="admin-table-wrap">
+          <table class="admin-table sales-crm-table">
+            <thead>
+              <tr><th>Opportunity</th><th>Stage</th><th>Source</th><th>Owner</th><th>Next action</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              <?php foreach ($opps as $opp): ?>
+              <?php
+                $next = null;
+                foreach ($store['tasks'] as $task) {
+                    if (($task['opportunity_id'] ?? '') === $opp['id'] && empty($task['completed'])) {
+                        $next = $task;
+                        break;
+                    }
+                }
+              ?>
+              <tr>
+                <td data-label="Opportunity"><a class="sales-crm-record-link" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>"><?= sales_crm_h($opp['name']) ?></a></td>
+                <td data-label="Stage"><span class="sales-crm-status"><?= sales_crm_h($opp['stage']) ?></span></td>
+                <td data-label="Source"><?= sales_crm_h($opp['source']) ?></td>
+                <td data-label="Owner"><?= sales_crm_h($opp['owner']) ?></td>
+                <td data-label="Next action"><?= sales_crm_h($next['title'] ?? '—') ?></td>
+                <td data-label="Actions">
+                  <div class="sales-crm-row-actions">
+                    <a class="sales-crm-action sales-crm-action--read" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>">View</a>
+                    <?php if (sales_crm_can('update')): ?>
+                    <a class="sales-crm-action sales-crm-action--update" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opp['id']) ?>&amp;mode=edit">Edit</a>
+                    <?php endif; ?>
+                  </div>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
+      </section>
 <?php
 sales_crm_render_end();
