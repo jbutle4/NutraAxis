@@ -47,6 +47,11 @@ function sales_crm_render_start(string $title, string $active): void
           default           => $guideAnchors[$active] ?? 'sales-crm',
       };
       ?>
+      <?php if (!$local): ?>
+        <div class="status-banner" role="status">
+          <div>CRM prototype with sample records and simulated GoHighLevel. Changes are saved only in this portal and are not sent to GoHighLevel.</div>
+        </div>
+      <?php endif; ?>
       <p class="sales-crm-hub-links">
         <a class="breadcrumb" href="<?= htmlspecialchars($hubBack['href']) ?>"><?= htmlspecialchars($hubBack['label']) ?></a>
         <a href="/sales/manual/#page-<?= htmlspecialchars($guideAnchor) ?>">User guide for this page</a>

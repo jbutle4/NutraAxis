@@ -13,6 +13,21 @@ if ($return === '' || !str_starts_with($return, '/sales-crm/')) {
     $return = '/sales-crm/';
 }
 
+if (!sales_crm_is_local_prototype()) {
+    $allowed = match ($action) {
+        'create_lead', 'add_task', 'log_interaction' => auth_can_create('ContactsList'),
+        'update_opportunity', 'complete_task', 'retry', 'undo' => auth_can_update('ContactsList'),
+        'reset' => auth_can_delete('ContactsList'),
+        default => true,
+    };
+    if (!empty($_POST['simulate_fail']) && !auth_can_update('ContactsList')) {
+        $allowed = false;
+    }
+    if (!$allowed) {
+        auth_render_access_denied('You do not have permission to make this change in the Sales CRM.');
+    }
+}
+
 if (!empty($_POST['simulate_fail'])) {
     sales_crm_set_fail_next(true);
 }

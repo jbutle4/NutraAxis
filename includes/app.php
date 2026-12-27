@@ -1502,12 +1502,6 @@ function app_nav_hidden_module_slugs(): array
         'jazz-order-report-uat',
     ];
 
-    // The CRM prototype is available for review locally; keep it out of production menus.
-    require_once __DIR__ . '/sales-crm.php';
-    if (!sales_crm_is_local_prototype()) {
-        $hidden[] = 'sales-crm';
-    }
-
     return $hidden;
 }
 
@@ -1574,7 +1568,7 @@ function app_sales_hub_submodules(): array
         [
             'slug'    => 'sales-crm',
             'title'   => 'NutraAxis Sales',
-            'desc'    => 'Local prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GHL only.',
+            'desc'    => 'CRM prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GoHighLevel only.',
             'href'    => '/sales-crm/',
             'icon'    => 'sales',
             'section' => 'crm',

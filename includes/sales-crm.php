@@ -67,6 +67,11 @@ function sales_crm_store_path(): string
         return $override;
     }
 
+    if (getenv('WEBSITE_SITE_NAME')) {
+        // Keep CRM records outside the public web root on Azure App Service.
+        return dirname(sales_crm_root()) . '/data/sales-crm/store.json';
+    }
+
     return sales_crm_root() . '/' . SALES_CRM_STORE_DIR . '/store.json';
 }
 
@@ -318,6 +323,21 @@ function sales_crm_seed(): array
 function sales_crm_load(): array
 {
     $path = sales_crm_store_path();
+    $override = getenv('SALES_CRM_STORE');
+    if (getenv('WEBSITE_SITE_NAME') && !(is_string($override) && $override !== '')) {
+        $legacy = sales_crm_root() . '/' . SALES_CRM_STORE_DIR . '/store.json';
+        if (is_file($legacy)) {
+            if (!is_file($path)) {
+                sales_crm_ensure_dir($path);
+                if (!copy($legacy, $path)) {
+                    throw new RuntimeException('Unable to move sales CRM prototype store.');
+                }
+            }
+            if (!unlink($legacy)) {
+                throw new RuntimeException('Unable to remove the previous sales CRM prototype store.');
+            }
+        }
+    }
     if (!is_file($path)) {
         $store = sales_crm_seed();
         sales_crm_save($store);
@@ -965,6 +985,8 @@ function sales_crm_boot_page(): array
 
     require_once __DIR__ . '/init.php';
     auth_require_module_read('sales-crm');
+    auth_start_session();
+    sales_crm_csrf_token();
     return sales_crm_load();
 }
 

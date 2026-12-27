@@ -288,7 +288,7 @@ function sales_manual_definition(): array
         'troubleshooting' => [
             [
                 'A Sales card is missing',
-                'Your role may not have Read permission for that page. The CRM prototype is shown only in the local prototype environment. Ask a site administrator about permissions.',
+                'Your role may not have Read permission for that page. The CRM cards require Contacts List Read permission. Ask a site administrator about permissions.',
             ],
             [
                 'CRM reports an existing contact or conflicting matches',
@@ -322,7 +322,7 @@ function sales_manual_definition(): array
             'purpose' => 'Find every Sales function in one place.',
             'who' => 'Sales reps, sales operations, and analysts',
             'screens' => [
-                '**CRM**: NutraAxis Sales, when the local prototype is available.',
+                '**CRM — GoHighLevel**: My Day, Leads, Opportunities, Log Interaction, and GoHighLevel Mapping.',
                 '**Sales & Order Reporting**: ACCS Order Report, Daily Sales Summary, Monthly Sales Summary, and Sales Rep Reporting.',
                 '**UAT / Test Systems**: test versions of the order and sales rep reports.',
                 '**Sales Territories**: Sales Rep Territory Assignment.',
@@ -345,7 +345,7 @@ function sales_manual_definition(): array
                 '**Today’s activity**: up to eight of the most recent logged interactions.',
             ],
             'analyze' => [
-                '1. Open **Sales → NutraAxis Sales**. The **My Day** tab opens first.',
+                '1. Expand **Sales** on the Operations home page and select **My Day** under **CRM — GoHighLevel**.',
                 '2. Review today’s appointments and select a contact name to see the account before the meeting.',
                 '3. Work through overdue tasks. Select the contact, open the related opportunity, and select **Mark done** in its Plan when the task is finished.',
                 '4. Open each lead under **Leads needing attention** and record the next step.',

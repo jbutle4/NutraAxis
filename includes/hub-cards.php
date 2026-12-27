@@ -203,13 +203,31 @@ function hub_render_marketing_home_cards(array $items): void
 function hub_sales_sections(array $items): array
 {
     $sections = [
-        'crm'         => ['title' => 'CRM', 'items' => []],
+        'crm'         => ['title' => 'CRM — GoHighLevel', 'items' => []],
         'reporting'   => ['title' => 'Sales & Order Reporting', 'items' => []],
         'uat'         => ['title' => 'UAT / Test Systems', 'items' => []],
         'territories' => ['title' => 'Sales Territories', 'items' => []],
         'guide'       => ['title' => 'User Guide', 'items' => []],
     ];
     foreach ($items as $item) {
+        if (($item['slug'] ?? '') === 'sales-crm') {
+            $pages = [
+                ['My Day', '/sales-crm/', 'Review appointments, follow-up tasks, and new leads. CRM prototype with simulated GoHighLevel.', 'calendar'],
+                ['Leads', '/sales-crm/leads.php', 'Find contacts and capture new leads. CRM prototype with simulated GoHighLevel.', 'sales'],
+                ['Opportunities', '/sales-crm/opportunities.php', 'Review the sales pipeline and update opportunity stages and plans. CRM prototype with simulated GoHighLevel.', 'chart'],
+                ['Log Interaction', '/sales-crm/interact.php', 'Record calls, meetings, and emails, and schedule follow-ups. CRM prototype with simulated GoHighLevel.', 'clipboard'],
+                ['GoHighLevel Mapping', '/sales-crm/mapping.php', 'See how CRM fields correspond to GoHighLevel contacts, companies, opportunities, and activities.', 'links'],
+            ];
+            foreach ($pages as [$title, $href, $desc, $icon]) {
+                $sections['crm']['items'][] = array_merge($item, [
+                    'title' => $title,
+                    'href'  => $href,
+                    'desc'  => $desc,
+                    'icon'  => $icon,
+                ]);
+            }
+            continue;
+        }
         $key = (string) ($item['section'] ?? 'reporting');
         if (!isset($sections[$key])) {
             $key = 'reporting';

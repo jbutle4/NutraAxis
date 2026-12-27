@@ -1,12 +1,13 @@
 # NutraAxis Sales UI — field mapping and prototype notes
 
-Local first milestone. Synthetic records only. Simulated GoHighLevel. No live writes, deploy, or production changes.
+CRM prototype available locally and in the Operations portal. Synthetic records only. Simulated GoHighLevel. No writes to GoHighLevel.
 
 ## Runtime
 
 - UI: `/sales-crm/`
-- Store: `var/sales-crm/store.json` (gitignored)
-- Local prototype mode: localhost or PHP CLI server, and not Azure App Service
+- Local store: `var/sales-crm/store.json` (gitignored)
+- Azure App Service store: `data/sales-crm/store.json` in the directory above the web root
+- Portal access requires Contacts List permission. Local prototype mode: localhost or PHP CLI server, and not Azure App Service
 - Pipeline reused: `BAIyEPHpYLsKFdlnDLXP`
 
 ## Mapping
