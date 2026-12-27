@@ -52,7 +52,7 @@ function module_hub_render(string $hubSlug, string $activeSlug): void
             $titleClass = $key === 'uat' ? 'hub-uat-section-title' : 'hub-section-title hub-section-title--spaced';
             echo '<section id="' . htmlspecialchars($id) . '">';
             echo '<h2 class="' . $titleClass . '">' . htmlspecialchars($section['title']) . '</h2>';
-            hub_render_card_grid($section['items'], 'capability-card capability-card-link', 'capability-grid capability-grid--six');
+            hub_render_card_grid($section['items'], 'capability-card capability-card-link', 'capability-grid');
             echo '</section>';
         }
     } else {

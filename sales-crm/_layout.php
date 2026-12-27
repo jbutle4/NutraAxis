@@ -1,5 +1,7 @@
 <?php
 
+require_once dirname(__DIR__) . '/includes/app.php';
+
 function sales_crm_render_start(string $title, string $active): void
 {
     $local = sales_crm_is_local_prototype();
@@ -30,7 +32,6 @@ function sales_crm_render_start(string $title, string $active): void
   <main class="page-main">
     <div class="container page-inner sales-crm-shell">
       <?php
-      require_once dirname(__DIR__) . '/includes/app.php';
       $hubBack = app_module_hub_back_link('sales-crm');
       $guideAnchors = [
           'day'     => 'sales-crm',
