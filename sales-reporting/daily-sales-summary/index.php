@@ -24,7 +24,7 @@ try {
     $availableDates = [];
 }
 
-$pageTitle = 'Daily Sales Summary | Sales Reporting Summaries';
+$pageTitle = 'Daily Sales Summary | Sales';
 $pageDescription = 'Daily SKU quantity totals from ACCS orders.';
 
 require dirname(__DIR__, 2) . '/includes/head.php';
@@ -32,11 +32,12 @@ require dirname(__DIR__, 2) . '/includes/header.php';
 ?>
   <main class="page-main">
     <div class="container page-inner">
-      <a class="breadcrumb" href="/sales-reporting/">
+      <?php $hubBack = app_module_hub_back_link($activeSlug); ?>
+      <a class="breadcrumb" href="<?= htmlspecialchars($hubBack['href']) ?>">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 18l-6-6 6-6"/>
         </svg>
-        Back to Sales Reporting Summaries
+        <?= htmlspecialchars($hubBack['label']) ?>
       </a>
 
       <div class="admin-header">
@@ -45,6 +46,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
           <h1>Daily Sales Summary</h1>
           <p class="page-lead">SKU quantities sold per day, populated nightly from ACCS orders (US Central sales date).</p>
           <p class="permission-note">Your access: <?= htmlspecialchars(permission_label(sales_reporting_permission_value())) ?></p>
+          <p class="form-hint sales-guide-link"><a href="/sales/manual/#page-<?= htmlspecialchars($activeSlug) ?>">User guide for this page</a></p>
         </div>
       </div>
 

@@ -32,6 +32,7 @@ require dirname(__DIR__) . '/includes/header.php';
           'lead'       => 'Hub-and-spoke from Cart.com; pharmacies can return to Cart or rebalance overstock to another pharmacy (Ocala, Dallas, Melbourne).',
           'permission' => permission_label(inventory_transfers_permission_value()),
       ]);
+      echo '<p class="form-hint"><a href="/supply-chain/manual/#page-inventory-transfers">User guide for this page</a></p>';
       if (inventory_transfers_can_update()) {
           render_list_page_toolbar('<a class="btn-primary" href="' . htmlspecialchars(inventory_ims_page_path('/inventory-transfers/new.php')) . '">New transfer</a>');
       }

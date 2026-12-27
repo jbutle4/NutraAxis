@@ -137,6 +137,26 @@ function portal_manual_render(array $manual): void
     $workflows = $manual['workflows'] ?? [];
     $skipSlugs = $manual['skip_page_slugs'] ?? [$activeSlug];
 
+    // UAT pages reuse the corresponding production instructions.
+    $uatAliases = ['scheduled-jobs-uat' => 'process-log'];
+    foreach ($pageIndex as $slug => $page) {
+        if (isset($pageGuide[$slug]) || !str_ends_with((string) $slug, '-uat')) {
+            continue;
+        }
+        $base = $uatAliases[$slug] ?? substr((string) $slug, 0, -4);
+        if (!isset($pageGuide[$base])) {
+            continue;
+        }
+        $guide = $pageGuide[$base];
+        $description = trim((string) ($page['desc'] ?? ''));
+        $guide['purpose'] = 'User acceptance testing (UAT). ' . ($description !== '' ? $description : (string) ($guide['purpose'] ?? ''));
+        $guide['analyze'] = array_merge(
+            ['**Test environment:** open this page from **UAT / Test Systems** and use test data only.'],
+            array_values($guide['analyze'] ?? [])
+        );
+        $pageGuide[$slug] = $guide;
+    }
+
     $linkHtml = static function (?array $link) use ($pageIndex): string {
         $resolved = portal_manual_resolve_link($link, $pageIndex);
         if ($resolved === null) {
@@ -205,6 +225,21 @@ function portal_manual_render(array $manual): void
       <section id="start" class="mkt-manual-section">
         <h2 class="hub-section-title">Start here</h2>
         <p><?= portal_manual_text((string) ($manual['intro'] ?? '')) ?></p>
+        <?php if (!empty($manual['related_links'])): ?>
+        <div class="status-banner" id="moved-to-sales">
+          <div>
+            <strong>Sales has moved</strong>
+            <p>
+              <?php foreach ($manual['related_links'] as $i => $related): ?>
+                <?= $i > 0 ? ' · ' : '' ?><a href="<?= htmlspecialchars((string) $related['href']) ?>"><?= htmlspecialchars((string) $related['label']) ?></a>
+              <?php endforeach; ?>
+            </p>
+            <?php foreach (($manual['legacy_page_anchors'] ?? []) as $legacy): ?>
+              <span id="page-<?= htmlspecialchars((string) $legacy) ?>"></span>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <?php endif; ?>
         <?php if (!empty($manual['golden_rules'])): ?>
         <h3>Golden rules</h3>
         <?= portal_manual_list_html($manual['golden_rules']) ?>

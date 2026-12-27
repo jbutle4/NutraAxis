@@ -65,6 +65,7 @@ require dirname(__DIR__) . '/includes/header.php';
           <h1>Jazz Current Inventory<?= data_profile_is_uat() ? ' (UAT)' : '' ?></h1>
           <p class="page-lead">Live inventory by SKU and facility from Jazz OMS (<?= htmlspecialchars(jazz_oms_data_source_label()) ?>).</p>
           <p class="permission-note">Your access: <?= htmlspecialchars(permission_label(inventory_reporting_permission_value())) ?></p>
+          <p class="form-hint"><a href="/supply-chain/manual/#page-inventory-reporting">User guide for this page</a></p>
         </div>
       </div>
 

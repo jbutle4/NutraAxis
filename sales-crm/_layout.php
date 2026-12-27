@@ -29,6 +29,27 @@ function sales_crm_render_start(string $title, string $active): void
     ?>
   <main class="page-main">
     <div class="container page-inner sales-crm-shell">
+      <?php
+      require_once dirname(__DIR__) . '/includes/app.php';
+      $hubBack = app_module_hub_back_link('sales-crm');
+      $guideAnchors = [
+          'day'     => 'sales-crm',
+          'leads'   => 'sales-crm-leads',
+          'opps'    => 'sales-crm-opportunities',
+          'log'     => 'sales-crm-interact',
+          'map'     => 'sales-crm-mapping',
+      ];
+      $script = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+      $guideAnchor = match ($script) {
+          'contact.php'     => 'sales-crm-contact',
+          'opportunity.php' => 'sales-crm-opportunity',
+          default           => $guideAnchors[$active] ?? 'sales-crm',
+      };
+      ?>
+      <p class="sales-crm-hub-links">
+        <a class="breadcrumb" href="<?= htmlspecialchars($hubBack['href']) ?>"><?= htmlspecialchars($hubBack['label']) ?></a>
+        <a href="/sales/manual/#page-<?= htmlspecialchars($guideAnchor) ?>">User guide for this page</a>
+      </p>
       <nav class="sales-crm-nav" aria-label="Sales">
         <a href="/sales-crm/" <?= $active === 'day' ? 'aria-current="page"' : '' ?>>My Day</a>
         <a href="/sales-crm/leads.php" <?= $active === 'leads' ? 'aria-current="page"' : '' ?>>Leads</a>

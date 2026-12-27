@@ -175,6 +175,20 @@ function nav_render_submenu_items(array $items, string $parentSlug, ?string $act
 
 function nav_children_for_parent(string $parentSlug): array
 {
+    if ($parentSlug === 'sales') {
+        require_once __DIR__ . '/hub-cards.php';
+        $groups = [];
+        foreach (hub_sales_sections(auth_filter_hub_submodules(app_hub_submodules('sales'))) as $section) {
+            if ($section['items'] !== []) {
+                $groups[] = [
+                    'title'    => $section['title'],
+                    'children' => $section['items'],
+                ];
+            }
+        }
+        return $groups;
+    }
+
     if (function_exists('app_hub_slugs') && in_array($parentSlug, app_hub_slugs(), true)) {
         return auth_filter_hub_submodules(app_hub_submodules($parentSlug));
     }

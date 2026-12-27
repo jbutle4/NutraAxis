@@ -31,10 +31,11 @@ require dirname(__DIR__) . '/includes/header.php';
       render_list_page_header([
           'back_href'  => '/sales-rep-territory-assignment/',
           'back_label' => 'Back to Sales Rep Territory Assignment',
-          'category'   => 'Operations',
+          'category'   => 'Sales',
           'title'      => 'New Territory Assignment',
           'lead'       => 'Add a State / Zip / County → sales rep row.',
       ]);
+      echo '<p class="form-hint sales-guide-link"><a href="/sales/manual/#page-' . htmlspecialchars('sales-territory-new') . '">User guide for this page</a></p>';
       ?>
 
       <?php if ($error !== null): ?>

@@ -108,6 +108,7 @@ require dirname(__DIR__) . '/includes/header.php';
               . ' · ' . (int) $jazzBatchLineCount . ' line item' . ($jazzBatchLineCount === 1 ? '' : 's'),
           'lead_html'  => true,
       ]);
+      echo '<p class="form-hint"><a href="/supply-chain/manual/#page-inventory-transfers">User guide for this page</a></p>';
       ob_start();
       if (
           inventory_transfers_can_update()

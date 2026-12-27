@@ -46,8 +46,13 @@ function administration_manual_definition(): array
         'active_slug' => 'administration-manual',
         'category'    => 'Administration',
         'title'       => 'User Manual',
-        'lead'        => 'Accounting, legal agreements, support, sales territories, and administration shortcuts — who does what and how to use each page.',
-        'intro'       => 'Administration covers finance and control surfaces that sit beside Supply Chain: QuickBooks Online views, supplier invoices and payments, approval queues, legal agreements, Zendesk support, sales-rep territories, and the system performance placeholder. Day-to-day operational shortcuts (SharePoint, Process Log, provider signup) live under the **Operations** section on the home page — see that User Manual for those.',
+        'lead'        => 'Accounting, legal agreements, support, and administration shortcuts — who does what and how to use each page.',
+        'intro'       => 'Administration covers finance and control surfaces that sit beside Supply Chain: QuickBooks Online views, supplier invoices and payments, approval queues, legal agreements, Zendesk support, and the system performance placeholder. Day-to-day operational shortcuts (SharePoint, Process Log, provider signup) live under the **Operations** section on the home page — see that User Manual for those.',
+        'related_links' => [
+            ['href' => '/sales/', 'label' => 'Open the Sales hub'],
+            ['href' => '/sales/manual/', 'label' => 'Open the Sales User Guide'],
+        ],
+        'legacy_page_anchors' => ['sales-rep-territory-assignment', 'sales-crm'],
         'golden_rules' => [
             '**Production vs UAT.** Accounting cards labeled **(UAT)** use QuickBooks Sandbox only. Never enter a real vendor bill on a UAT screen.',
             '**Supplier Invoices are the AP entry point.** Create bills and attachments in the portal, then sync to QuickBooks — don’t dual-key the same bill only in QBO unless Finance has agreed an exception.',
@@ -55,7 +60,7 @@ function administration_manual_definition(): array
             '**Legal agreements are the contract system of record** for tracked renewals — keep renewal dates current.',
             '**Support tickets stay in Zendesk**; the portal Support module is the signed-in view into that queue.',
         ],
-        'access_html' => 'Accounting pages need the Accounting permission. Legal, Support, Sales Reporting (territories), and Operations Dashboard each have their own columns. Missing cards mean missing Read on that module.',
+        'access_html' => 'Accounting pages need the Accounting permission. Legal, Support, and Operations Dashboard each have their own columns. Missing cards mean missing Read on that module.',
         'roles' => [
             [
                 'role'   => 'AP / accounting',
@@ -77,11 +82,6 @@ function administration_manual_definition(): array
                 'access' => 'Support',
                 'does'   => 'Works Zendesk tickets from the portal Support module.',
             ],
-            [
-                'role'   => 'Sales ops admin',
-                'access' => 'Sales Reporting',
-                'does'   => 'Maintains sales-rep territory assignments used by Sales Rep Reporting.',
-            ],
         ],
         'rhythm_intro' => 'AP is daily; legal renewals are calendar-driven; support is continuous.',
         'rhythm' => [
@@ -89,7 +89,6 @@ function administration_manual_definition(): array
             ['when' => 'Daily', 'who' => 'AP', 'what' => 'Scan **Accounts Payable** for aging; confirm QBO bill sync status.', 'link' => ['qbo-accounts-payable', '', null]],
             ['when' => 'Weekly', 'who' => 'Support lead', 'what' => 'Review open Zendesk volume via **Support**.', 'link' => ['support', '', null]],
             ['when' => 'Monthly', 'who' => 'Legal / admin', 'what' => 'Check **Legal Agreements** for renewals in the next 90 days.', 'link' => ['legal-agreements', '', null]],
-            ['when' => 'When territories change', 'who' => 'Sales ops', 'what' => 'Update **Sales Rep Territory Assignment**.', 'link' => ['sales-rep-territory-assignment', '', null]],
         ],
         'workflows' => administration_manual_workflows(),
         'page_index' => portal_manual_modules_to_index(administration_manual_modules()),
@@ -99,6 +98,7 @@ function administration_manual_definition(): array
             'Agreement' => ['Active', 'Expiring', 'Expired', 'Superseded'],
         ],
         'other_instructions' => [
+            'Sales' => 'Sales Rep Territory Assignment and NutraAxis Sales are now in the **Sales** section on the home page. Instructions are in the **Sales User Guide** linked at the top of this manual.',
             'Operations home card' => 'The **Operations Dashboard** card on Administration returns you to the home page Operations / IT sections — it is not a separate app.',
             'QBO connection' => 'Users with Accounting Update can connect or disconnect the QuickBooks company from Accounting settings (where exposed). Sandbox vs Production is environment-specific.',
             'Asking for access' => 'Site Admin → Roles: Accounting, Legal Agreements, Support, Sales Reporting, Operations Dashboard as needed.',
@@ -143,15 +143,6 @@ function administration_manual_workflows(): array
             'steps'   => [
                 ['who' => 'Admin', 'when' => 'On signature', 'what' => 'Add the agreement on **Legal Agreements** with counterparty, dates, and file.', 'link' => ['legal-agreements', '', null]],
                 ['who' => 'Admin', 'when' => 'Monthly', 'what' => 'Filter upcoming renewals; start renegotiation or notice before the deadline.', 'link' => ['legal-agreements', '', null]],
-            ],
-        ],
-        'territory' => [
-            'title'   => 'Update sales-rep territories',
-            'summary' => 'State / zip / county assignments drive Sales Rep Reporting under Supply Chain.',
-            'cadence' => 'When reps or geographies change.',
-            'steps'   => [
-                ['who' => 'Sales ops', 'when' => 'On change', 'what' => 'Edit assignments on **Sales Rep Territory Assignment**.', 'link' => ['sales-rep-territory-assignment', '', null]],
-                ['who' => 'Sales ops', 'when' => 'After save', 'what' => 'Spot-check **Sales Rep Reporting** for a known order.', 'link' => null],
             ],
         ],
     ];
@@ -224,11 +215,6 @@ function administration_manual_pages(): array
             'who'     => 'Everyone with Operations access',
             'purpose' => 'Shortcut back to the home page Operations and IT & Ecommerce sections.',
             'actions' => ['Open home'],
-        ],
-        'sales-rep-territory-assignment' => [
-            'who'     => 'Sales ops',
-            'purpose' => 'State/zip/county assignments for Sales Rep Reporting.',
-            'actions' => ['Edit assignments'],
         ],
         'support' => [
             'who'     => 'Support agents',

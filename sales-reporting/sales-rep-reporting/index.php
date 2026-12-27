@@ -65,7 +65,7 @@ $notice = $_GET['notice'] ?? null;
 $errorNotice = trim((string) ($_GET['error'] ?? ''));
 $filterPreserve = ['q', 'rep', 'status', 'date_from', 'date_to', 'limit'];
 
-$pageTitle = 'Sales Rep Reporting | Sales Reporting Summaries';
+$pageTitle = 'Sales Rep Reporting | Sales';
 $pageDescription = data_profile_is_uat()
     ? 'UAT Sales Rep Reporting from ACCS Stage orders and territory assignments.'
     : 'Sales Rep Reporting from ACCS production orders and territory assignments.';
@@ -88,6 +88,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
               : 'Reads synced ACCS production orders from SQL and matches billing state/zip to territory assignments when a Company ID is present. Refresh runs the production sync job (also hourly).',
           'permission' => permission_label(sales_reporting_permission_value()),
       ]);
+      echo '<p class="form-hint sales-guide-link"><a href="/sales/manual/#page-' . htmlspecialchars($activeSlug) . '">User guide for this page</a></p>';
       ?>
 
       <div class="status-banner">
