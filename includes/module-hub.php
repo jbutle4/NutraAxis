@@ -43,18 +43,6 @@ function module_hub_render(string $hubSlug, string $activeSlug): void
         echo '          <p>Your role does not include access to any modules in this area. Contact a site administrator.</p>';
         echo '        </div>';
         echo '      </div>';
-    } elseif ($hubSlug === 'sales') {
-        foreach (hub_sales_sections($areas) as $key => $section) {
-            if ($section['items'] === []) {
-                continue;
-            }
-            $id = $key === 'reporting' ? 'sales-reporting' : 'sales-' . $key;
-            $titleClass = $key === 'uat' ? 'hub-uat-section-title' : 'hub-section-title hub-section-title--spaced';
-            echo '<section id="' . htmlspecialchars($id) . '">';
-            echo '<h2 class="' . $titleClass . '">' . htmlspecialchars($section['title']) . '</h2>';
-            hub_render_card_grid($section['items'], 'capability-card capability-card-link', 'capability-grid');
-            echo '</section>';
-        }
     } else {
         hub_render_capability_cards($areas, 'capability-card capability-card-link', 'capability-grid capability-grid--six');
     }

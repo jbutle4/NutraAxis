@@ -1,5 +1,7 @@
 <?php
 require dirname(__DIR__) . '/includes/init.php';
-require dirname(__DIR__) . '/includes/module-hub.php';
 
-module_hub_render('sales', 'sales');
+auth_require_module_read('sales');
+
+header('Location: /#sales', true, 302);
+exit;

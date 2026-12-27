@@ -99,7 +99,7 @@ require __DIR__ . '/includes/header.php';
 
         <div class="portal-function-groups">
           <?php foreach ($functionGroups as $group): ?>
-          <details class="portal-function-group portal-function-group--<?= htmlspecialchars($group['key']) ?>">
+          <details class="portal-function-group portal-function-group--<?= htmlspecialchars($group['key']) ?>"<?= ($group['key'] ?? '') === 'sales' ? ' id="sales"' : '' ?>>
             <summary class="portal-function-group__summary" aria-controls="portal-group-panel-<?= htmlspecialchars($group['key']) ?>">
               <span class="portal-function-group__header">
                 <span class="portal-function-group__title"><?= htmlspecialchars($group['title']) ?></span>
@@ -110,6 +110,8 @@ require __DIR__ . '/includes/header.php';
             <div class="portal-function-group__panel" id="portal-group-panel-<?= htmlspecialchars($group['key']) ?>">
             <?php if (($group['key'] ?? '') === 'marketing'): ?>
               <?php hub_render_marketing_home_cards($group['modules']); ?>
+            <?php elseif (($group['key'] ?? '') === 'sales'): ?>
+              <?php hub_render_sales_cards($group['modules']); ?>
             <?php else: ?>
             <div class="functions">
               <?php foreach ($group['modules'] as $item): ?>
@@ -157,5 +159,22 @@ require __DIR__ . '/includes/header.php';
       </div>
     </div>
   </main>
+<script>
+  (function () {
+    function openSalesFromHash() {
+      var sales = document.getElementById('sales');
+      if (!sales) return;
+      var hash = window.location.hash;
+      if (hash === '#sales' || ['#sales-crm', '#sales-reporting', '#sales-uat', '#sales-territories', '#sales-guide'].indexOf(hash) !== -1) {
+        sales.open = true;
+        var target = document.getElementById(hash.slice(1)) || sales;
+        target.scrollIntoView();
+      }
+    }
+    openSalesFromHash();
+    window.addEventListener('hashchange', openSalesFromHash);
+    window.addEventListener('load', openSalesFromHash);
+  })();
+</script>
 <?php
 require __DIR__ . '/includes/footer.php';

@@ -1711,6 +1711,15 @@ function app_home_function_cards(): array
             continue;
         }
 
+        if ($slug === 'sales') {
+            foreach (app_sales_hub_submodules() as $child) {
+                $cards[] = array_merge($child, [
+                    'group' => 'sales',
+                ]);
+            }
+            continue;
+        }
+
         $cards[] = $fn;
     }
 

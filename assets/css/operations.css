@@ -852,6 +852,12 @@ body.page-catalog-list {
   background: linear-gradient(180deg, #f3f1f9 0%, var(--white) 140px);
 }
 
+.portal-function-group--sales {
+  border-top: 4px solid #4f8a3c;
+  background: linear-gradient(180deg, #f0f7ec 0%, var(--white) 140px);
+  scroll-margin-top: calc(var(--site-top-chrome-height, 0px) + 16px);
+}
+
 .portal-function-group--operations {
   border-top: 4px solid #c9922e;
   background: linear-gradient(180deg, #fbf6ec 0%, var(--white) 140px);
@@ -3653,17 +3659,20 @@ body.te-print-page {
 }
 
 /* Home Marketing expand: match /marketing/ capability cards (mint production tiles) */
-.portal-function-group--marketing .capability-grid {
+.portal-function-group--marketing .capability-grid,
+.portal-function-group--sales .capability-grid {
   margin-bottom: 0;
 }
 
-.portal-function-group--marketing .capability-card {
+.portal-function-group--marketing .capability-card,
+.portal-function-group--sales .capability-card {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.portal-function-group--marketing .capability-card .function-link {
+.portal-function-group--marketing .capability-card .function-link,
+.portal-function-group--sales .capability-card .function-link {
   margin-top: auto;
 }
 

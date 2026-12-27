@@ -219,3 +219,25 @@ function hub_sales_sections(array $items): array
 
     return $sections;
 }
+
+/** Render the same Sales sections on Operations home and the Sales hub. */
+function hub_render_sales_cards(array $items): void
+{
+    $first = true;
+    foreach (hub_sales_sections($items) as $key => $section) {
+        if ($section['items'] === []) {
+            continue;
+        }
+        $id = $key === 'reporting' ? 'sales-reporting' : 'sales-' . $key;
+        if ($key === 'uat') {
+            $titleClass = 'hub-uat-section-title';
+        } else {
+            $titleClass = 'hub-section-title' . ($first ? '' : ' hub-section-title--spaced');
+        }
+        $first = false;
+        echo '<section id="' . htmlspecialchars($id) . '">';
+        echo '<h2 class="' . $titleClass . '">' . htmlspecialchars($section['title']) . '</h2>';
+        hub_render_card_grid($section['items'], 'capability-card capability-card-link', 'capability-grid');
+        echo '</section>';
+    }
+}

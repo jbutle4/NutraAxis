@@ -329,9 +329,9 @@ function sales_manual_definition(): array
                 '**User Guide**: this guide.',
             ],
             'analyze' => [
-                '1. Open the Operations home page and select **Sales** in the Sales section, or select **Sales** in the left menu.',
-                '2. Choose a card to open that page. The hub shows only the pages your role can access.',
-                '3. Use **Back to Sales** on a list page to return here. Detail pages return to their list.',
+                '1. Open the Operations home page and expand **Sales**, or select **Sales** in the left menu.',
+                '2. Choose a card to open that page directly. The Sales section shows only the pages your role can access.',
+                '3. Use **Back to Sales** on a list page to return to the expanded Sales section on the home page. Detail pages return to their list.',
             ],
         ],
         'sales-crm' => [
@@ -472,7 +472,7 @@ function sales_manual_definition(): array
             'analyze' => [
                 '1. Open **Sales** and go to **Sales & Order Reporting**, or use a bookmark to /sales-reporting/.',
                 '2. Choose **ACCS Order Report** to look up an individual order, **Daily Sales Summary** or **Monthly Sales Summary** to review quantities sold, or **Sales Rep Reporting** to see which rep matches each order.',
-                '3. Select **Back to Sales** to return to the full Sales hub.',
+                '3. Select **Back to Sales** to return to the Sales section on the Operations home page.',
             ],
         ],
         'accs-order-report' => [
