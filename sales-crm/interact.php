@@ -71,7 +71,7 @@ sales_crm_render_start('Interactions', 'log');
               <tr>
                 <td data-label="Date"><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></td>
                 <td data-label="Contact"><?= sales_crm_contact_link($store, $activity['contact_id'] ?? null) ?></td>
-                <td data-label="Interaction"><?= sales_crm_h($activity['channel']) ?><span class="sales-crm-secondary"><?= sales_crm_h($activity['outcome']) ?></span></td>
+                <td data-label="Interaction"><div><?= sales_crm_h($activity['channel']) ?><span class="sales-crm-secondary"><?= sales_crm_h($activity['outcome']) ?></span></div></td>
                 <td data-label="Notes"><?= sales_crm_h(($activity['notes'] ?? '') !== '' ? $activity['notes'] : '—') ?></td>
               </tr>
             <?php endforeach; ?>

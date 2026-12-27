@@ -66,15 +66,15 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
                 $related = array_values(array_filter($store['opportunities'], fn(array $o): bool => ($o['contact_id'] ?? '') === $contact['id']));
               ?>
               <tr>
-                <td data-label="Contact">
+                <td data-label="Contact"><div>
                   <a class="sales-crm-record-link" href="/sales-crm/contact.php?id=<?= rawurlencode($contact['id']) ?>"><?= sales_crm_h(sales_crm_contact_name($contact)) ?></a>
                   <?php if (!empty($contact['shared_wells'])): ?><em class="sales-crm-shared">Shared Wells contact</em><?php endif; ?>
-                </td>
+                </div></td>
                 <td data-label="Company"><?= sales_crm_h($company['name'] ?? 'No company') ?></td>
-                <td data-label="Email / phone">
+                <td data-label="Email / phone"><div>
                   <?= sales_crm_h($contact['email'] ?: '—') ?>
                   <?php if (!empty($contact['phone'])): ?><span class="sales-crm-secondary"><?= sales_crm_h($contact['phone']) ?></span><?php endif; ?>
-                </td>
+                </div></td>
                 <td data-label="Actions">
                   <div class="sales-crm-row-actions">
                     <a class="sales-crm-action sales-crm-action--read" href="/sales-crm/contact.php?id=<?= rawurlencode($contact['id']) ?>">View</a>
