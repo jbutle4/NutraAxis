@@ -121,6 +121,28 @@ function portal_search_static_items(): array
         );
 
         portal_search_flatten_nav_children(nav_children_for_parent($slug), (string) ($module['title'] ?? 'Application'), $items);
+
+        if ($slug === 'sales' && auth_is_logged_in() && auth_can_read_module('sales-reporting')) {
+            $reporting = get_module('sales-reporting');
+            if ($reporting !== null) {
+                $items[] = portal_search_result(
+                    (string) $reporting['title'],
+                    (string) $reporting['desc'],
+                    (string) $reporting['href'],
+                    'Sales'
+                );
+            }
+        }
+        if ($slug === 'sales') {
+            foreach (auth_filter_hub_submodules(app_hub_submodules('sales')) as $child) {
+                $items[] = portal_search_result(
+                    (string) $child['title'],
+                    (string) $child['desc'],
+                    (string) $child['href'],
+                    'Sales'
+                );
+            }
+        }
     }
 
     return $items;

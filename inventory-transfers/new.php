@@ -110,7 +110,8 @@ require dirname(__DIR__) . '/includes/header.php';
           'title'      => 'New Facility Transfer',
           'lead'       => 'One shipment header with multiple SKU lines. Use <strong>Send to Jazz</strong> on the transfer detail page after lines are created (while Pending).',
           'lead_html'  => true,
-      ]); ?>
+      ]);
+      echo '<p class="form-hint"><a href="/supply-chain/manual/#page-inventory-transfers">User guide for this page</a></p>'; ?>
 
       <?php if ($error !== null): ?>
       <div class="admin-notice is-error is-detail" role="alert"><?= htmlspecialchars($error) ?></div>

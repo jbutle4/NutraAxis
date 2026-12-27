@@ -21,6 +21,7 @@ function icon_svg(string $name, int $size = 24): string
         'support'   => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>',
         'accounting'=> '<path d="M4 2h16a2 2 0 012 2v16a2 2 0 01-2 2H4a2 2 0 01-2-2V4a2 2 0 012-2z"/><path d="M8 6h8M8 10h8M8 14h5"/>',
         'marketing' => '<path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 11-5.2-3"/>',
+        'sales'     => '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>',
     ];
 
     $body = $icons[$name] ?? $icons['dashboard'];
@@ -893,6 +894,14 @@ $appFunctions = [
         'group' => 'marketing',
     ],
     [
+        'slug'  => 'sales',
+        'title' => 'Sales',
+        'desc'  => 'CRM leads and opportunities, order and sales reports, sales rep territories, and the Sales User Guide.',
+        'href'  => '/sales/',
+        'icon'  => 'sales',
+        'group' => 'sales',
+    ],
+    [
         'slug'  => 'product-master',
         'title' => 'Product Master',
         'desc'  => 'SKU catalog, attributes, and Jazz item reference data.',
@@ -933,14 +942,6 @@ $appFunctions = [
         'group' => 'supply-chain',
     ],
     [
-        'slug'  => 'sales-reporting',
-        'title' => 'Sales & Order Reporting',
-        'desc'  => 'ACCS and Jazz order lookup, daily sales, and monthly sales summaries.',
-        'href'  => '/sales-reporting/',
-        'icon'  => 'chart',
-        'group' => 'supply-chain',
-    ],
-    [
         'slug'  => 'labeling-operations',
         'title' => 'Custom Order Fulfillment Operations',
         'desc'  => 'Manage label templates, batches, and compliance workflows.',
@@ -959,7 +960,7 @@ $appFunctions = [
     [
         'slug'  => 'supply-chain-manual',
         'title' => 'Supply Chain User Manual',
-        'desc'  => 'Roles, workflows, and a guide to every Supply Chain module — inventory, procurement, receiving, sales, labeling, and COAs.',
+        'desc'  => 'Roles, workflows, and a guide to every Supply Chain module — inventory, procurement, receiving, labeling, and COAs.',
         'href'  => '/supply-chain/manual/',
         'icon'  => 'document',
         'group' => 'supply-chain',
@@ -989,14 +990,6 @@ $appFunctions = [
         'group' => 'admin',
     ],
     [
-        'slug'  => 'sales-rep-territory-assignment',
-        'title' => 'Sales Rep Territory Assignment',
-        'desc'  => 'Maintain state/zip/county sales territory assignments for Sales Rep Reporting.',
-        'href'  => '/sales-rep-territory-assignment/',
-        'icon'  => 'clipboard',
-        'group' => 'admin',
-    ],
-    [
         'slug'  => 'support',
         'title' => 'Support',
         'desc'  => 'View Zendesk tickets, create requests, and manage support conversations.',
@@ -1015,7 +1008,7 @@ $appFunctions = [
     [
         'slug'  => 'administration-manual',
         'title' => 'Administration User Manual',
-        'desc'  => 'Roles, workflows, and a guide to Accounting, legal agreements, support, territories, and admin shortcuts.',
+        'desc'  => 'Roles, workflows, and a guide to Accounting, legal agreements, support, and admin shortcuts.',
         'href'  => '/administration/manual/',
         'icon'  => 'document',
         'group' => 'admin',
@@ -1235,6 +1228,11 @@ $modulePages = [
             ['title' => 'Export & Share', 'desc' => 'Download reports for finance, operations, and compliance reviews.'],
         ],
     ],
+    'sales' => [
+        'label'    => 'Sales',
+        'headline' => 'Sales',
+        'lead'     => 'Manage leads and opportunities, review orders and sales, and maintain sales rep territories.',
+    ],
     'sales-reporting' => [
         'label'       => 'Sales',
         'headline'    => 'Sales Reporting Summaries',
@@ -1257,7 +1255,7 @@ $modulePages = [
         ],
     ],
     'sales-rep-territory-assignment' => [
-        'label'       => 'Operations',
+        'label'       => 'Sales',
         'headline'    => 'Sales Rep Territory Assignment',
         'lead'        => 'Maintain State / Zip / County → sales rep assignments used by Sales Rep Reporting.',
         'capabilities' => [
@@ -1487,7 +1485,7 @@ function app_hub_slugs(): array
         'inventory-management',
         'procurement',
         'inbound-receiving',
-        'sales-reporting',
+        'sales',
         'accounting',
     ];
 }
@@ -1498,11 +1496,19 @@ function app_hub_slugs(): array
  */
 function app_nav_hidden_module_slugs(): array
 {
-    return [
+    $hidden = [
         'travel-expense',
         'jazz-order-report',
         'jazz-order-report-uat',
     ];
+
+    // The CRM prototype is available for review locally; keep it out of production menus.
+    require_once __DIR__ . '/sales-crm.php';
+    if (!sales_crm_is_local_prototype()) {
+        $hidden[] = 'sales-crm';
+    }
+
+    return $hidden;
 }
 
 function app_nav_hidden_approval_types(): array
@@ -1562,15 +1568,56 @@ function app_marketing_submodules(): array
     return $marketingSubModules;
 }
 
+function app_sales_hub_submodules(): array
+{
+    $items = [
+        [
+            'slug'    => 'sales-crm',
+            'title'   => 'NutraAxis Sales',
+            'desc'    => 'Local prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GHL only.',
+            'href'    => '/sales-crm/',
+            'icon'    => 'sales',
+            'section' => 'crm',
+        ],
+    ];
+
+    foreach (app_sales_submodules() as $report) {
+        $report['section'] = ($report['tier'] ?? '') === 'uat' ? 'uat' : 'reporting';
+        if ($report['section'] === 'uat') {
+            $report['title'] .= ' (UAT)';
+        }
+        $items[] = $report;
+    }
+
+    $items[] = [
+        'slug'    => 'sales-rep-territory-assignment',
+        'title'   => 'Sales Rep Territory Assignment',
+        'desc'    => 'Maintain state/zip/county sales territory assignments for Sales Rep Reporting.',
+        'href'    => '/sales-rep-territory-assignment/',
+        'icon'    => 'clipboard',
+        'section' => 'territories',
+    ];
+    $items[] = [
+        'slug'    => 'sales-manual',
+        'title'   => 'Sales User Guide',
+        'desc'    => 'Step-by-step instructions for the Sales CRM, order and sales reports, UAT reports, and territory assignments.',
+        'href'    => '/sales/manual/',
+        'icon'    => 'document',
+        'section' => 'guide',
+    ];
+
+    return $items;
+}
+
 function app_hub_submodules(string $hubSlug): array
 {
     return match ($hubSlug) {
+        'sales'                 => app_sales_hub_submodules(),
         'marketing'             => app_marketing_submodules(),
         'product-master'        => app_product_master_submodules(),
         'inventory-management'  => app_inventory_management_submodules(),
         'procurement'           => app_procurement_submodules(),
         'inbound-receiving'     => app_inbound_receiving_submodules(),
-        'sales-reporting'       => app_sales_submodules(),
         'accounting'            => app_accounting_submodules(),
         default                 => [],
     };
@@ -1584,7 +1631,7 @@ function app_all_leaf_module_definitions(): array
         app_inventory_management_submodules(),
         app_procurement_submodules(),
         app_inbound_receiving_submodules(),
-        app_sales_submodules(),
+        app_sales_hub_submodules(),
         app_accounting_submodules(),
     );
 }
@@ -1677,9 +1724,13 @@ function app_function_groups(): array
             'title' => 'Marketing & Research',
             'desc'  => 'SEO operations, content/social, and the Research Application for nutraaxislabs.com.',
         ],
+        'sales' => [
+            'title' => 'Sales',
+            'desc'  => 'CRM workflows, order and sales reporting, and sales rep territories.',
+        ],
         'supply-chain' => [
             'title' => 'Supply Chain',
-            'desc'  => 'Product master data through order fulfillment — inventory, procurement, receiving, sales reporting, and labeling.',
+            'desc'  => 'Product master data through order fulfillment — inventory, procurement, receiving, and labeling.',
         ],
         'admin' => [
             'title' => 'Administration',
@@ -1751,6 +1802,18 @@ function get_module(string $slug): ?array
         if ($fn['slug'] === $slug) {
             return array_merge($fn, $modulePages[$slug] ?? []);
         }
+    }
+
+    // Preserve the existing reporting landing page for bookmarks.
+    if ($slug === 'sales-reporting') {
+        return array_merge([
+            'slug'  => 'sales-reporting',
+            'title' => 'Sales & Order Reporting',
+            'desc'  => 'ACCS and Jazz order lookup, daily sales, and monthly sales summaries.',
+            'href'  => '/sales-reporting/',
+            'icon'  => 'chart',
+            'group' => 'sales',
+        ], $modulePages[$slug] ?? []);
     }
 
     return null;

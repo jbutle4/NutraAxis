@@ -198,3 +198,24 @@ function hub_render_marketing_home_cards(array $items): void
         );
     }
 }
+
+/** @return array<string, array{title: string, items: list<array<string, mixed>>}> */
+function hub_sales_sections(array $items): array
+{
+    $sections = [
+        'crm'         => ['title' => 'CRM', 'items' => []],
+        'reporting'   => ['title' => 'Sales & Order Reporting', 'items' => []],
+        'uat'         => ['title' => 'UAT / Test Systems', 'items' => []],
+        'territories' => ['title' => 'Sales Territories', 'items' => []],
+        'guide'       => ['title' => 'User Guide', 'items' => []],
+    ];
+    foreach ($items as $item) {
+        $key = (string) ($item['section'] ?? 'reporting');
+        if (!isset($sections[$key])) {
+            $key = 'reporting';
+        }
+        $sections[$key]['items'][] = $item;
+    }
+
+    return $sections;
+}

@@ -15,5 +15,11 @@ $pageDescription = $pageDescription ?? 'NutraAxis Operations — internal tools 
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/css/operations.css?v=<?= (int) @filemtime(dirname(__DIR__) . '/assets/css/operations.css') ?>" />
+  <?php if (!empty($pageStylesheets) && is_array($pageStylesheets)): ?>
+    <?php foreach ($pageStylesheets as $stylesheet): ?>
+      <?php $sheetPath = dirname(__DIR__) . parse_url((string) $stylesheet, PHP_URL_PATH); ?>
+  <link rel="stylesheet" href="<?= htmlspecialchars((string) $stylesheet) ?>?v=<?= (int) @filemtime($sheetPath) ?>" />
+    <?php endforeach; ?>
+  <?php endif; ?>
 </head>
 <body<?= !empty($bodyClass) ? ' class="' . htmlspecialchars((string) $bodyClass) . '"' : '' ?>>

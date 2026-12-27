@@ -112,6 +112,9 @@ const MODULE_PERMISSION_COLUMNS = [
     'operations-manual'      => 'OperationsDashboard',
     'it-systems-manual'      => 'OperationsDashboard',
     'weekly-na-status-update' => 'StatusUpdate',
+    'sales-crm'              => 'ContactsList',
+    'sales'                  => 'SalesReporting',
+    'sales-manual'           => 'SalesReporting',
 ];
 
 const ADMIN_PERMISSION_COLUMNS = [
@@ -367,6 +370,13 @@ function auth_can_read_leaf_module(string $slug): bool
 
         return false;
     }
+    if ($slug === 'sales-manual') {
+        if (auth_can_read('SalesReporting')) {
+            return true;
+        }
+        return auth_can_read('ContactsList')
+            && !(function_exists('app_module_nav_hidden') && app_module_nav_hidden('sales-crm'));
+    }
     if ($slug === 'operations-manual' || $slug === 'it-systems-manual') {
         return auth_can_read('OperationsDashboard');
     }
@@ -387,7 +397,11 @@ function auth_can_read_module(string $slug): bool
         }
 
         foreach (app_hub_submodules($slug) as $child) {
-            if (auth_can_read_leaf_module((string) ($child['slug'] ?? ''))) {
+            $childSlug = (string) ($child['slug'] ?? '');
+            if ($slug === 'sales' && ($childSlug === 'sales-manual' || app_module_nav_hidden($childSlug))) {
+                continue;
+            }
+            if (auth_can_read_leaf_module($childSlug)) {
                 return true;
             }
         }
@@ -453,6 +467,10 @@ function auth_hub_nav_active(string $hubSlug, ?string $activeSlug): bool
     }
 
     if ($activeSlug === $hubSlug) {
+        return true;
+    }
+
+    if ($hubSlug === 'sales' && $activeSlug === 'sales-reporting') {
         return true;
     }
 
@@ -719,6 +737,10 @@ function auth_logout(): void
 
 function auth_module_permission_label(string $slug): string
 {
+    if ($slug === 'sales-manual' && !auth_can_read('SalesReporting') && auth_can_read('ContactsList')) {
+        return permission_label(auth_permission_value('ContactsList'));
+    }
+
     $column = MODULE_PERMISSION_COLUMNS[$slug] ?? null;
     if ($column === null) {
         return 'No access';

@@ -8,3 +8,6 @@ functions/node_modules/
 
 # Local Azure infra artifacts (certs, plans)
 .azure/
+
+# Local sales CRM prototype store (synthetic records only)
+var/sales-crm/

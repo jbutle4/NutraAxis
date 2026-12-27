@@ -69,6 +69,7 @@ require dirname(__DIR__) . '/includes/header.php';
         </svg>
         <?= htmlspecialchars($orderDetailBackLabel) ?>
       </a>
+      <p class="form-hint sales-guide-link"><a href="/sales/manual/#page-<?= htmlspecialchars('sales-order-detail') ?>">User guide for this page</a></p>
 
       <?php if ($error !== null): ?>
       <div class="admin-notice is-error is-detail" role="alert"><?= htmlspecialchars($error) ?></div>
@@ -78,7 +79,7 @@ require dirname(__DIR__) . '/includes/header.php';
       <?php elseif ($order !== null): ?>
       <div class="admin-header">
         <div>
-          <div class="section-label">Adobe Commerce<?= data_profile_is_uat() ? ' · UAT' : '' ?></div>
+          <div class="section-label">Sales<?= data_profile_is_uat() ? ' · UAT' : '' ?></div>
           <h1>Order #<?= htmlspecialchars((string) ($order['increment_id'] ?? $orderNumber)) ?></h1>
           <p class="page-lead">
             <?= htmlspecialchars(substr((string) ($order['created_at'] ?? ''), 0, 19)) ?>

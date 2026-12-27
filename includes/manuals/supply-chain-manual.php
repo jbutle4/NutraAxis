@@ -5,7 +5,7 @@ require_once __DIR__ . '/../portal-manual.php';
 /**
  * Supply Chain User Manual content.
  * Page index is built from Product Master, Inventory, Procurement, Inbound,
- * Sales Reporting hubs plus standalone Supply Chain home cards.
+ * standalone Supply Chain home cards.
  */
 
 /** @return list<array<string, mixed>> */
@@ -19,7 +19,6 @@ function supply_chain_manual_modules(): array
         'inventory-management',
         'procurement',
         'inbound-receiving',
-        'sales-reporting',
     ];
     foreach ($hubs as $hubSlug) {
         foreach (app_hub_submodules($hubSlug) as $child) {
@@ -59,8 +58,13 @@ function supply_chain_manual_definition(): array
         'active_slug' => 'supply-chain-manual',
         'category'    => 'Supply Chain',
         'title'       => 'User Manual',
-        'lead'        => 'What to do, who does it, when, and where — across product master, inventory, procurement, receiving, sales reporting, labeling, and COAs.',
-        'intro'       => 'Supply Chain runs NutraAxis product and inventory operations end to end: maintain SKUs, watch stock across Jazz / ACCS / IMS / QuickBooks, buy and pay suppliers, receive goods, report orders and sales, fulfill custom labels, and publish Certificates of Analysis. Production cards use live data; **(UAT)** cards talk only to stage / sandbox systems.',
+        'lead'        => 'What to do, who does it, when, and where — across product master, inventory, procurement, receiving, labeling, and COAs.',
+        'intro'       => 'Supply Chain runs NutraAxis product and inventory operations end to end: maintain SKUs, watch stock across Jazz / ACCS / IMS / QuickBooks, buy and pay suppliers, receive goods, fulfill custom labels, and publish Certificates of Analysis. Production cards use live data; **(UAT)** cards talk only to stage / sandbox systems.',
+        'related_links' => [
+            ['href' => '/sales/', 'label' => 'Open the Sales hub'],
+            ['href' => '/sales/manual/', 'label' => 'Open the Sales User Guide'],
+        ],
+        'legacy_page_anchors' => ['accs-order-report', 'jazz-order-report', 'sales-daily-summary', 'sales-monthly-summary', 'accs-order-report-uat', 'jazz-order-report-uat', 'sales-rep-reporting', 'sales-rep-reporting-uat'],
         'golden_rules' => [
             '**Production vs UAT.** Never post a Production PO, receipt, invoice, or inventory adjustment from a UAT screen. UAT cards are labeled and use sandbox Jazz, ACCS Stage, and QBO Sandbox.',
             '**SKU Master is the source of truth for NutraAxis SKUs.** Jazz Item Master and QBO Product Master are reference / sync views — fix catalog attributes on SKU Master first.',
@@ -89,7 +93,7 @@ function supply_chain_manual_definition(): array
             [
                 'role'   => 'Sales / ops analyst',
                 'access' => 'Sales Reporting',
-                'does'   => 'Looks up ACCS and Jazz orders, daily/monthly sales, and sales-rep territory reporting.',
+                'does'   => 'Uses the Sales hub to look up orders, daily/monthly sales, and sales-rep territory reporting.',
             ],
             [
                 'role'   => 'Labeling / compliance ops',
@@ -102,14 +106,14 @@ function supply_chain_manual_definition(): array
                 'does'   => 'Clears or returns pending POs and supplier invoice payment / QBO insert steps.',
             ],
         ],
-        'rhythm_intro' => 'Cadence varies by role. Inventory and receiving are daily; procurement follows open POs and invoices; sales reporting is as needed plus month-end.',
+        'rhythm_intro' => 'Cadence varies by role. Inventory and receiving are daily; procurement follows open POs and invoices.',
         'rhythm' => [
             ['when' => 'Daily', 'who' => 'Inventory', 'what' => 'Check **Inventory Balances** and **Movement Completeness** for failed or missing IMS/QBO posts.', 'link' => ['inventory-balances', '', null]],
             ['when' => 'Daily', 'who' => 'Receiving', 'what' => 'Update **Delivery Schedule Log** and record **PO Receiving** for arrivals.', 'link' => ['po-receiving', '', null]],
             ['when' => 'Daily', 'who' => 'Buyer / AP', 'what' => 'Clear **Approvals Queue**; advance supplier invoices that are ready for payment or QBO insert.', 'link' => ['procurement-approvals', '', null]],
             ['when' => 'Weekly', 'who' => 'Inventory', 'what' => 'Run **Jazz vs IMS CART**, **QBO Inventory Reconciliation**, and **Inventory Reconciliation** (Jazz vs ACCS); align only when the gap is understood.', 'link' => ['inventory-jazz-ims-recon', '', null]],
             ['when' => 'Weekly', 'who' => 'Buyer', 'what' => 'Review open POs, Initiatives & Bids, and unpaid supplier invoices.', 'link' => ['po-management', '', null]],
-            ['when' => 'Month-end', 'who' => 'Ops / finance', 'what' => 'Confirm monthly sales summaries and COA uploads for new lots.', 'link' => ['sales-monthly-summary', '', null]],
+            ['when' => 'Month-end', 'who' => 'Ops / finance', 'what' => 'Confirm COA uploads for new lots. Review monthly sales summaries in the **Sales** hub.', 'link' => ['coa-management', '', null]],
         ],
         'workflows' => supply_chain_manual_workflows(),
         'page_index' => $pageIndex,
@@ -121,6 +125,7 @@ function supply_chain_manual_definition(): array
             'ASN / receipt' => ['Expected', 'In transit', 'Received', 'Cancelled'],
         ],
         'other_instructions' => [
+            'Sales' => 'Order and sales reports are now in the **Sales** section on the home page. Instructions are in the **Sales User Guide** linked at the top of this manual.',
             'UAT cards' => 'Anything titled **(UAT)** or described as UAT System writes only to stage/sandbox. Use them to rehearse flows before Production.',
             'Hub cards vs leaves' => 'Home **Supply Chain** cards open hubs (Product Master, Inventory Management, Procurement, …). Each hub lists its modules. This manual links straight to the leaf pages.',
             'QuickBooks views' => 'QBO Inventory, QBO Purchase Orders, and QBO Suppliers under Supply Chain hubs are read/sync views of the connected QuickBooks company. Bill creation for vendor spend goes through Supplier Invoices in Procurement / Accounting.',
@@ -133,6 +138,8 @@ function supply_chain_manual_definition(): array
             ['PO won’t submit or approve', 'Check required fields, supplier link, and that you are not blocked as the requestor on a dual-control step. See Approvals Queue.'],
             ['Receipt didn’t raise stock', 'Confirm the receipt posted; check Movement Completeness for a missing IMS or QBO line.'],
             ['UAT data appeared in Production', 'Stop and tell IT. Confirm you were on a Production URL, not a (UAT) card.'],
+            ['Send to Jazz failed', 'Read the error on the shipment. Check the destination facility and SKUs, then retry. If Jazz reports that the source was not found, ask IT to check the Jazz order source configuration.'],
+            ['Jazz Current Inventory has no description', 'Neither Jazz nor SKU Master provided a description. Ask a catalog owner to add the product name to SKU Master.'],
             ['Anything else', 'Contact the Supply Chain / Operations admin (Joe Butler), or open an item in IT Product Backlog under Operations.'],
         ],
     ];
@@ -186,14 +193,15 @@ function supply_chain_manual_workflows(): array
                 ['who' => 'Inventory', 'when' => 'Weekly', 'what' => '**Inventory Reconciliation** (Jazz vs ACCS) and planning on **Inventory Forecasting**.', 'link' => ['inventory-reconciliation', '', null]],
             ],
         ],
-        'sales' => [
-            'title'   => 'Look up orders and sales',
-            'summary' => 'ACCS and Jazz order detail, daily/monthly rollups, and sales-rep territory views.',
-            'cadence' => 'As needed; month-end for summaries.',
+        'transfers' => [
+            'title'   => 'Create and complete a multi-line facility transfer',
+            'summary' => 'Group several SKUs going to the same destination into one shipment.',
+            'cadence' => 'As facilities need replenishment.',
             'steps'   => [
-                ['who' => 'Analyst', 'when' => 'When researching an order', 'what' => '**ACCS Order Report** or **Jazz Order Report** (use UAT variants only for stage/test).', 'link' => ['accs-order-report', '', null]],
-                ['who' => 'Analyst', 'when' => 'Daily / monthly', 'what' => '**Daily Sales Summary** and **Monthly Sales Summary** for SKU quantity totals.', 'link' => ['sales-daily-summary', '', null]],
-                ['who' => 'Sales ops', 'when' => 'As needed', 'what' => '**Sales Rep Reporting** for territory-matched ACCS orders (territories maintained under Administration).', 'link' => ['sales-rep-reporting', '', null]],
+                ['who' => 'Inventory', 'when' => 'Start', 'what' => 'Select **New transfer**, choose the facilities, add each SKU and quantity, and select **Create shipment**.', 'link' => ['inventory-transfers', 'new.php', 'New transfer']],
+                ['who' => 'Inventory', 'when' => 'Before shipping from a Jazz facility', 'what' => 'Review the shipment and select **Send to Jazz**. Confirm that Jazz send shows Sent.', 'link' => ['inventory-transfers', '', null]],
+                ['who' => 'Inventory', 'when' => 'Goods leave', 'what' => 'Select **Ship shipment**.', 'link' => ['inventory-transfers', '', null]],
+                ['who' => 'Receiving', 'when' => 'Goods arrive', 'what' => 'Select **Receive shipment**.', 'link' => ['inventory-transfers', '', null]],
             ],
         ],
         'coa' => [
@@ -209,7 +217,10 @@ function supply_chain_manual_workflows(): array
 
 function supply_chain_manual_pages(): array
 {
-    return [
+    require_once __DIR__ . '/administration-manual.php';
+    $adminPages = administration_manual_pages();
+
+    return array_merge(array_intersect_key($adminPages, array_flip(['qbo-sku-master', 'qbo-purchase-orders', 'qbo-suppliers'])), [
         'product-catalog' => [
             'who'     => 'Catalog owners',
             'purpose' => 'Canonical NutraAxis SKU master — codes, attributes, pricing, and QuickBooks sync settings.',
@@ -236,8 +247,25 @@ function supply_chain_manual_pages(): array
         ],
         'inventory-transfers' => [
             'who'     => 'Inventory operators',
-            'purpose' => 'Move stock between Cart.com, CPPC, White Label, and transit on the IMS ledger.',
-            'actions' => ['Create transfer', 'Send to Jazz', 'Ship', 'Receive'],
+            'purpose' => 'Move one or more SKUs between facilities in a single shipment, including replenishment from Cart.com to the Ocala, Dallas, and Melbourne pharmacies.',
+            'screens' => [
+                'Transfer list with shipment, line count, source, destination, total quantity, status, Jazz status, ship-by date, and creation date.',
+                'Shipment detail with all SKU lines and the Jazz order and send status.',
+            ],
+            'analyze' => [
+                '**Find a transfer:** open **Inventory Management → Facility Transfers**, choose a **Status** (Pending, InTransit, Received, or Cancelled), and select **Filter**. Select **View** to open a shipment.',
+                '**Create:** select **New transfer**. Choose **From facility** (defaults to CART) and **To facility**. If the destination is contract manufacturer storage, choose the **CMO partner**.',
+                'For pharmacy replenishment from Cart.com, set the **Jazz ship-by date** and check the Jazz batch order number preview. Add a **Reason** and **Notes** if needed.',
+                'Under **Line items**, select a **SKU** from SKU Master and enter its **Quantity**. The product description fills in automatically. Select **Add line** for more products or **Remove** to delete a line. Create a separate shipment for each destination.',
+                'Review all lines and select **Create shipment**. The shipment is saved as Pending and its detail page opens. Creating the shipment does not send it to Jazz.',
+                '**Send to Jazz:** for a source facility integrated with Jazz, select **Send to Jazz** on the shipment and confirm. All lines are sent as one order. In production this creates a real Jazz order. Check that **Jazz send** shows Sent.',
+                'If sending fails, read the error on the shipment and correct the reported problem before trying again. The portal prevents sending the same shipment again after a successful send.',
+                '**Ship:** when the goods leave, select **Ship shipment** and confirm. This updates IMS for all lines. If the source requires Jazz, Ship shipment becomes available after the shipment is sent to Jazz.',
+                '**Receive:** when the destination receives the goods, select **Receive shipment** and confirm.',
+                '**Edit or cancel:** select **Edit shipment** to change notes or, for pharmacy replenishment, the Jazz ship-by date. To cancel a pending shipment, set **Status** to **Cancelled (Pending only)**. Select **Save shipment**. Make corrections before sending to Jazz; if the order was already sent, contact Cart.com or IT about the Jazz order.',
+                'Older individual transfers open a single-transfer page with **Send to Jazz**, **Ship transfer**, **Receive transfer**, and **Edit transfer**.',
+            ],
+            'actions' => ['Create a multi-line shipment', 'Send to Jazz', 'Ship shipment', 'Receive shipment', 'Edit or cancel'],
         ],
         'inventory-adjustments' => [
             'who'     => 'Inventory operators + approvers',
@@ -276,7 +304,15 @@ function supply_chain_manual_pages(): array
         'inventory-reporting' => [
             'who'     => 'Inventory operators',
             'purpose' => 'Jazz OMS production stock by SKU and facility.',
-            'actions' => ['Browse / filter'],
+            'screens' => ['Connection status and number of inventory records.', 'SKU, Description, Facility, Available, On hand, Ordered, and Total.'],
+            'analyze' => [
+                '1. Open **Inventory Management → Jazz Current Inventory** and confirm the connection status.',
+                '2. Use the **Description** column next to **SKU** to identify the product. The description comes from Jazz. If Jazz has no description, the portal shows the product name from SKU Master.',
+                '3. If Description shows a dash, neither Jazz nor SKU Master has a description for that SKU. Ask a catalog owner to check the SKU.',
+                '4. Select any column heading to sort, including **Description**. Select it again to reverse the order.',
+                '5. Use your browser’s find command to locate a SKU or product name. Reload the page to retrieve current inventory.',
+            ],
+            'actions' => ['Browse', 'Sort by SKU, description, facility, or quantity'],
         ],
         'accs-inventory-reporting' => [
             'who'     => 'Inventory / ecommerce ops',
@@ -344,31 +380,6 @@ function supply_chain_manual_pages(): array
             'purpose' => 'Advanced shipping notices synced from Jazz OMS.',
             'actions' => ['Browse ASN detail'],
         ],
-        'accs-order-report' => [
-            'who'     => 'Sales / ops analysts',
-            'purpose' => 'Browse and search Adobe Commerce production orders and detail.',
-            'actions' => ['Search', 'Open order detail'],
-        ],
-        'jazz-order-report' => [
-            'who'     => 'Sales / ops analysts',
-            'purpose' => 'Browse and search Jazz OMS production orders and lines.',
-            'actions' => ['Search', 'Open order detail'],
-        ],
-        'sales-daily-summary' => [
-            'who'     => 'Ops / planning',
-            'purpose' => 'Daily SKU quantity totals from ACCS orders.',
-            'actions' => ['Filter by date', 'Export'],
-        ],
-        'sales-monthly-summary' => [
-            'who'     => 'Ops / planning',
-            'purpose' => 'Monthly SKU quantity totals from daily sales.',
-            'actions' => ['Filter by month', 'Export'],
-        ],
-        'sales-rep-reporting' => [
-            'who'     => 'Sales ops',
-            'purpose' => 'ACCS orders matched to sales-rep territories.',
-            'actions' => ['Filter by rep / period'],
-        ],
         'labeling-operations' => [
             'who'     => 'Fulfillment / labeling',
             'purpose' => 'Label templates, batches, and compliance workflows for custom order fulfillment.',
@@ -379,5 +390,5 @@ function supply_chain_manual_pages(): array
             'purpose' => 'Upload COA PDFs and metadata for the public nutraaxislabs.com COA table.',
             'actions' => ['Upload PDF', 'Edit metadata', 'Publish'],
         ],
-    ];
+    ]);
 }

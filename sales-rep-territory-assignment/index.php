@@ -35,13 +35,14 @@ require dirname(__DIR__) . '/includes/header.php';
     <div class="container page-inner">
       <?php
       render_list_page_header([
-          'back_href'  => '/',
-          'back_label' => 'Back to Operations Home',
-          'category'   => 'Operations',
+          'back_href'  => app_module_hub_back_link($activeSlug)['href'],
+          'back_label' => app_module_hub_back_link($activeSlug)['label'],
+          'category'   => 'Sales',
           'title'      => 'Sales Rep Territory Assignment',
           'lead'       => 'Maintain State / Zip / County → sales rep assignments used by Sales Rep Reporting.',
           'permission' => permission_label(sales_rep_territory_permission_value()),
       ]);
+      echo '<p class="form-hint sales-guide-link"><a href="/sales/manual/#page-' . htmlspecialchars('sales-rep-territory-assignment') . '">User guide for this page</a></p>';
 
       $toolbar = '';
       if (sales_rep_territory_can_create()) {
