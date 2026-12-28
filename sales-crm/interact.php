@@ -58,7 +58,7 @@ sales_crm_render_start('Interactions', 'log');
           <?= sales_crm_badge('read') ?>
         </div>
         <?php if ($contact || $opportunity): ?>
-          <p class="form-hint">Showing <?= sales_crm_h($opportunity['name'] ?? sales_crm_contact_name($contact)) ?>. <a href="/sales-crm/interact.php?mode=history">Show all interactions</a></p>
+          <p class="sales-crm-history-scope">Showing <?php if ($opportunity): ?><a class="sales-crm-opportunity-name" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opportunity['id']) ?>"><strong><?= sales_crm_h($opportunity['name']) ?></strong></a><?php else: ?><strong><?= sales_crm_h(sales_crm_contact_name($contact)) ?></strong><?php endif; ?>. <a href="/sales-crm/interact.php?mode=history">Show all interactions</a></p>
         <?php endif; ?>
         <?php if ($activities === []): ?>
           <p class="sales-crm-empty">No interactions recorded.</p>
@@ -83,10 +83,13 @@ sales_crm_render_start('Interactions', 'log');
       <?php else: ?>
       <section class="sales-crm-card sales-crm-card--create">
         <div class="sales-crm-card-head"><h2>New interaction</h2><?= sales_crm_badge('create') ?></div>
-        <?php if ($opportunity): ?>
-          <p class="form-hint">Linked opportunity: <a href="/sales-crm/opportunity.php?id=<?= rawurlencode($opportunity['id']) ?>"><?= sales_crm_h($opportunity['name']) ?></a></p>
-        <?php endif; ?>
         <form class="admin-form sales-crm-log" method="post" action="/sales-crm/action.php" data-log-form>
+          <?php if ($opportunity): ?>
+          <div class="form-group sales-crm-related-opportunity">
+            <label>Opportunity</label>
+            <a class="form-static sales-crm-opportunity-name" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opportunity['id']) ?>"><strong><?= sales_crm_h($opportunity['name']) ?></strong></a>
+          </div>
+          <?php endif; ?>
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="log_interaction" />
           <input type="hidden" name="request_id" value="<?= sales_crm_h(sales_crm_is_live() && !empty($draft['request_id']) ? $draft['request_id'] : bin2hex(random_bytes(8))) ?>" />
