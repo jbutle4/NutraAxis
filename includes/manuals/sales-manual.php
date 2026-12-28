@@ -677,5 +677,103 @@ function sales_manual_definition(): array
         ],
     ];
 
+    require_once dirname(__DIR__) . '/sales-crm-ghl.php';
+    if (sales_crm_is_live()) {
+        $manual['intro'] = 'The **Sales** hub brings together customer relationship management (CRM), order and sales reporting, and sales rep territories. The CRM displays records from the **NutraAxis – Opportunities** pipeline in GoHighLevel. GoHighLevel remains the system of record. The portal CRM is currently read-only; create and update records in GoHighLevel. The reporting and territory pages use portal and Adobe Commerce data.';
+        $manual['golden_rules'][0] = '**Make CRM changes in GoHighLevel.** Reload the portal page to see the latest records.';
+        $manual['golden_rules'][1] = '**Keep customer information confidential.** The CRM shows contacts associated with the NutraAxis opportunities pipeline.';
+        $manual['roles'][0]['does'] = 'Uses NutraAxis Sales to review leads, opportunities, tasks, appointments, and interactions.';
+        $manual['rhythm'][1]['what'] = 'Log the interaction and any next action in GoHighLevel.';
+        $manual['workflows']['lead'] = [
+            'title' => 'Review a lead and its follow-up',
+            'summary' => 'Find a contact and review the related GoHighLevel records.',
+            'cadence' => 'Daily',
+            'steps' => [
+                ['who' => 'Sales rep', 'when' => 'Start', 'what' => 'Search for the contact.', 'link' => ['sales-crm-leads', '', null]],
+                ['who' => 'Sales rep', 'when' => 'After finding the contact', 'what' => 'Open the contact and review its opportunities.', 'link' => ['sales-crm-contact', '', null]],
+                ['who' => 'Sales rep', 'when' => 'Before contacting the person', 'what' => 'Review previous interactions.', 'link' => ['sales-crm-interact', '', null]],
+                ['who' => 'Sales rep', 'when' => 'As the deal progresses', 'what' => 'Review the opportunity stage and follow-up plan.', 'link' => ['sales-crm-opportunity', '', null]],
+            ],
+        ];
+        $replace = [
+            'CRM reports an existing contact or conflicting matches' => ['A contact is missing', 'The CRM lists contacts that have an opportunity in the NutraAxis – Opportunities pipeline. Check the contact and its opportunity in GoHighLevel.'],
+            'CRM scan text is not supported' => ['CRM cannot load GoHighLevel records', 'Wait a moment and reload the page. If the error continues, contact an administrator to check the GoHighLevel CRM connection.'],
+            'CRM save failed' => ['Create or Edit buttons are missing', 'The portal CRM is read-only. Create and update leads, opportunities, tasks, and interactions in GoHighLevel.'],
+            'An appointment is marked Tentative' => ['An appointment is marked Tentative', 'Check the appointment in GoHighLevel. A booking does not mean the visit took place.'],
+        ];
+        foreach ($manual['troubleshooting'] as $i => $row) {
+            if (isset($replace[$row[0]])) {
+                $manual['troubleshooting'][$i] = $replace[$row[0]];
+            }
+        }
+
+        $g = &$manual['page_guide'];
+        $g['sales-crm']['purpose'] = 'Plan your day using appointments, follow-up tasks, and new leads from GoHighLevel.';
+        $g['sales-crm']['screens'] = array_values(array_filter($g['sales-crm']['screens'], static fn(string $v): bool => !str_starts_with($v, '**Pending saves**')));
+        $g['sales-crm']['analyze'] = [
+            '1. Expand **Sales** on the Operations home page and select **My Day** under **CRM — GoHighLevel**.',
+            '2. Review today’s appointments and select a contact name to see the account before the meeting.',
+            '3. Select an overdue or upcoming task to open its opportunity. Complete tasks in GoHighLevel.',
+            '4. Open each lead under **Leads needing attention** to review it.',
+            '5. Open **Leads** to find a contact.',
+        ];
+        $g['sales-crm']['actions'] = ['Use the CRM tabs to move between **My Day**, **Leads**, **Opportunities**, **Interactions**, and **GoHighLevel Mapping**. All CRM records in the portal are view only.'];
+
+        $g['sales-crm-leads'] = [
+            'purpose' => 'Find contacts associated with NutraAxis opportunities in GoHighLevel.',
+            'who' => 'Sales reps',
+            'screens' => ['Search box and matching contacts, including a label for shared Wells contacts.'],
+            'analyze' => [
+                '1. Enter a name, company, email, or phone number in **Search contacts** and select **Search**. Clear the search and submit again to list all contacts.',
+                '2. Select the contact name or **View** to open the contact.',
+                '3. To add a new lead, create it in GoHighLevel.',
+            ],
+        ];
+        $g['sales-crm-contact']['analyze'] = [
+            '1. Open **Leads**, search for the person, and select their name. You can also select a contact from **My Day**.',
+            '2. Review the account and previous interactions before contacting the person.',
+            '3. Select **View** to read an opportunity.',
+        ];
+        $g['sales-crm-contact']['actions'] = [
+            'The contact page is read-only.',
+            'A **Shared Wells contact** is labeled when its GoHighLevel tags identify it as a Wells contact.',
+        ];
+        $g['sales-crm-opportunities']['screens'][1] = '**List**: opportunity, stage, source, owner, next action, and **View**.';
+        $g['sales-crm-opportunities']['analyze'][3] = '4. Select **View** or the opportunity name to read it.';
+        $g['sales-crm-opportunity'] = [
+            'purpose' => 'Review a deal and its follow-up plan.',
+            'who' => 'Sales reps',
+            'screens' => ['**View details**: stage, status, value, expected close, opportunity type, source, event, owners, follow-up plan, and interaction history.'],
+            'analyze' => [
+                '1. Open the opportunity from **Opportunities**, **My Day**, or the contact page.',
+                '2. Review the opportunity details, including the separate contact owner and opportunity owner.',
+                '3. Review the follow-up plan and interaction history. GoHighLevel stores these on the contact, so opportunities for the same contact show the same tasks and interactions.',
+                '4. To change the deal, update it in GoHighLevel and reload the portal page.',
+            ],
+        ];
+        $g['sales-crm-interact'] = [
+            'purpose' => 'Review Sales Activity records from GoHighLevel.',
+            'who' => 'Sales reps',
+            'screens' => ['Interaction history with date, contact, activity type, topic, and notes.'],
+            'analyze' => [
+                '1. Open **Interactions** to see recent activity for NutraAxis contacts.',
+                '2. Open a contact or opportunity to see the interactions associated with that contact.',
+                '3. To record a new interaction, add it in GoHighLevel.',
+            ],
+            'actions' => ['An appointment is a booking and does not mean the visit took place.'],
+        ];
+        $g['sales-crm-mapping'] = [
+            'purpose' => 'See which GoHighLevel fields supply the Sales CRM screens.',
+            'who' => 'Sales operations, administrators, and reviewers',
+            'screens' => ['A table with **Sales UI**, **GoHighLevel**, and **Notes** columns.'],
+            'analyze' => [
+                '1. Open the **GoHighLevel Mapping** tab in the CRM.',
+                '2. Find the CRM field in the **Sales UI** column and read the corresponding GoHighLevel field and notes.',
+            ],
+            'actions' => ['This page is a reference. It does not edit mappings or send data to GoHighLevel.'],
+        ];
+        unset($g);
+    }
+
     return $manual;
 }

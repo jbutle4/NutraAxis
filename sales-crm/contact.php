@@ -10,7 +10,7 @@ if ($contact === null) {
 $company = sales_crm_company($store, $contact['company_id'] ?? null);
 $opps = array_values(array_filter($store['opportunities'], fn(array $opp): bool => ($opp['contact_id'] ?? '') === $contact['id']));
 $tasks = array_values(array_filter($store['tasks'], fn(array $task): bool => ($task['contact_id'] ?? '') === $contact['id'] && empty($task['completed'])));
-$activities = array_values(array_filter($store['activities'], fn(array $row): bool => ($row['contact_id'] ?? '') === $contact['id']));
+$activities = array_values(array_filter($store['activities'], fn(array $row): bool => ($row['contact_id'] ?? '') === $contact['id'] || in_array($contact['id'], $row['contact_ids'] ?? [], true)));
 $result = $_SESSION['sales_crm_result'] ?? null;
 unset($_SESSION['sales_crm_result']);
 
@@ -87,7 +87,7 @@ sales_crm_render_start(sales_crm_contact_name($contact), 'leads');
               <li>
                 <div class="sales-crm-list-main">
                   <strong><?= sales_crm_h($task['title']) ?></strong>
-                  <span>Due <?= sales_crm_h($task['due']) ?></span>
+                  <span><?= $task['due'] !== '' ? 'Due ' . sales_crm_h($task['due']) : 'No due date' ?></span>
                 </div>
               </li>
               <?php endforeach; ?>
@@ -106,7 +106,7 @@ sales_crm_render_start(sales_crm_contact_name($contact), 'leads');
           <?php foreach (array_reverse($activities) as $activity): ?>
           <li>
             <div class="sales-crm-list-main">
-              <strong><?= sales_crm_h($activity['channel']) ?> · <?= sales_crm_h($activity['outcome']) ?></strong>
+              <strong><?= sales_crm_h(implode(' · ', array_filter([$activity['channel'], $activity['outcome']], static fn($v): bool => (string) $v !== ''))) ?></strong>
               <?php if (($activity['notes'] ?? '') !== ''): ?><span><?= sales_crm_h($activity['notes']) ?></span><?php endif; ?>
             </div>
             <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>

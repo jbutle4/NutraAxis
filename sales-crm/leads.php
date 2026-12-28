@@ -93,7 +93,7 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
         <?php endif; ?>
       </section>
       <?php elseif (!$canCreate): ?>
-        <section class="sales-crm-card"><p class="sales-crm-empty">Your role does not allow creating leads.</p></section>
+        <section class="sales-crm-card"><p class="sales-crm-empty"><?= sales_crm_is_live() ? 'The Sales CRM is read-only. Create leads in GoHighLevel.' : 'Your role does not allow creating leads.' ?></p></section>
       <?php else: ?>
       <section class="sales-crm-card sales-crm-card--create">
         <div class="sales-crm-card-head">

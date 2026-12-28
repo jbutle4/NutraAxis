@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/sales-crm-ghl.php';
+
 const SALES_CRM_PIPELINE_ID = 'BAIyEPHpYLsKFdlnDLXP';
 const SALES_CRM_STORE_DIR = 'var/sales-crm';
 
@@ -322,6 +324,9 @@ function sales_crm_seed(): array
 
 function sales_crm_load(): array
 {
+    if (sales_crm_is_live()) {
+        return sales_crm_ghl_load();
+    }
     $path = sales_crm_store_path();
     $override = getenv('SALES_CRM_STORE');
     if (getenv('WEBSITE_SITE_NAME') && !(is_string($override) && $override !== '')) {
@@ -356,6 +361,9 @@ function sales_crm_load(): array
 
 function sales_crm_save(array $store): void
 {
+    if (sales_crm_is_live()) {
+        throw new RuntimeException('The Sales CRM is read-only. Make changes in GoHighLevel.');
+    }
     $path = sales_crm_store_path();
     sales_crm_ensure_dir($path);
     $json = json_encode($store, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
@@ -395,6 +403,20 @@ function sales_crm_contact(array $store, ?string $id): ?array
 function sales_crm_opportunity(array $store, ?string $id): ?array
 {
     return $id ? sales_crm_find($store['opportunities'], $id) : null;
+}
+
+/** GoHighLevel tasks and Sales Activity records belong to contacts. */
+function sales_crm_related_to_opportunity(array $store, array $row, array $opp): bool
+{
+    if (!empty($store['live'])) {
+        $cid = (string) ($opp['contact_id'] ?? '');
+        if ($cid === '') {
+            return false;
+        }
+        return (string) ($row['contact_id'] ?? '') === $cid
+            || in_array($cid, $row['contact_ids'] ?? [], true);
+    }
+    return ($row['opportunity_id'] ?? '') === $opp['id'];
 }
 
 function sales_crm_contact_name(array $contact): string
@@ -893,7 +915,7 @@ function sales_crm_my_day(array $store): array
         if (!empty($task['completed'])) {
             continue;
         }
-        if (($task['due'] ?? '') < $today) {
+        if (($task['due'] ?? '') !== '' && ($task['due'] ?? '') < $today) {
             $overdue[] = $task;
         } else {
             $upcoming[] = $task;
@@ -902,7 +924,7 @@ function sales_crm_my_day(array $store): array
 
     $attention = [];
     foreach ($store['opportunities'] as $opp) {
-        if (($opp['stage'] ?? '') === 'New Lead') {
+        if (($opp['stage'] ?? '') === 'New Lead' && (!sales_crm_is_live() || ($opp['status'] ?? 'open') === 'open')) {
             $attention[] = $opp;
         }
     }
@@ -987,7 +1009,39 @@ function sales_crm_boot_page(): array
     auth_require_module_read('sales-crm');
     auth_start_session();
     sales_crm_csrf_token();
-    return sales_crm_load();
+    if (!sales_crm_is_live()) {
+        return sales_crm_load();
+    }
+
+    header('Cache-Control: private, no-store');
+    if (basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'action.php') {
+        http_response_code(403);
+        exit('The Sales CRM is read-only. Make changes in GoHighLevel.');
+    }
+    try {
+        return sales_crm_load();
+    } catch (RuntimeException $e) {
+        http_response_code(503);
+        $GLOBALS['sales_crm_ghl_store'] = [
+            'live' => true,
+            'rep' => ['name' => 'Sales'],
+            'warnings' => [],
+        ];
+        require_once dirname(__DIR__) . '/sales-crm/_layout.php';
+        $page = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+        $active = match ($page) {
+            'leads.php', 'contact.php' => 'leads',
+            'opportunities.php', 'opportunity.php' => 'opps',
+            'interact.php' => 'log',
+            'mapping.php' => 'map',
+            default => 'day',
+        };
+        sales_crm_render_start('Sales CRM', $active);
+        echo '<div class="admin-header"><div><div class="section-label">Sales</div><h1>Sales CRM</h1></div></div>';
+        echo '<div class="admin-notice is-error" role="alert">' . sales_crm_h($e->getMessage()) . '</div>';
+        sales_crm_render_end();
+        exit;
+    }
 }
 
 function sales_crm_csrf_token(): string

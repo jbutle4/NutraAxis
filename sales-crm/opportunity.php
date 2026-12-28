@@ -9,8 +9,8 @@ if ($opp === null) {
 }
 $contact = sales_crm_contact($store, $opp['contact_id'] ?? null);
 $company = sales_crm_company($store, $opp['company_id'] ?? null);
-$tasks = array_values(array_filter($store['tasks'], fn(array $task): bool => ($task['opportunity_id'] ?? '') === $opp['id']));
-$activities = array_values(array_filter($store['activities'], fn(array $row): bool => ($row['opportunity_id'] ?? '') === $opp['id']));
+$tasks = array_values(array_filter($store['tasks'], fn(array $task): bool => sales_crm_related_to_opportunity($store, $task, $opp)));
+$activities = array_values(array_filter($store['activities'], fn(array $row): bool => sales_crm_related_to_opportunity($store, $row, $opp)));
 $result = $_SESSION['sales_crm_result'] ?? null;
 unset($_SESSION['sales_crm_result']);
 
@@ -70,6 +70,14 @@ sales_crm_render_start($opp['name'], 'opps');
             <div><dt>Value</dt><dd>$<?= sales_crm_h(number_format((float) $opp['value'], 0)) ?></dd></div>
             <div><dt>Expected close</dt><dd><?= sales_crm_h($opp['close_date'] !== '' ? $opp['close_date'] : 'Not set') ?></dd></div>
             <div><dt>Opportunity type</dt><dd><?= sales_crm_h(($opp['opportunity_type'] ?? '') !== '' ? $opp['opportunity_type'] : 'Not set') ?></dd></div>
+            <?php if (sales_crm_is_live()): ?>
+            <div><dt>Status</dt><dd><?= sales_crm_h(ucfirst($opp['status'])) ?></dd></div>
+            <div><dt>Lead source</dt><dd><?= sales_crm_h($opp['source'] !== '' ? $opp['source'] : 'Not set') ?></dd></div>
+            <div><dt>Source event</dt><dd><?= sales_crm_h($opp['event'] !== '' ? $opp['event'] : 'Not set') ?></dd></div>
+            <?php if ($opp['opportunity_source'] !== '' && $opp['opportunity_source'] !== $opp['source']): ?>
+            <div><dt>Opportunity source</dt><dd><?= sales_crm_h($opp['opportunity_source']) ?></dd></div>
+            <?php endif; ?>
+            <?php endif; ?>
             <div><dt>Contact</dt><dd><?= sales_crm_contact_link($store, $opp['contact_id'] ?? null) ?></dd></div>
             <div><dt>Business type</dt><dd><?= sales_crm_h(($company['persona'] ?? '') !== '' ? $company['persona'] : 'Not set') ?></dd></div>
             <div><dt>Contact owner</dt><dd><?= sales_crm_h($contact['owner'] ?? '—') ?></dd></div>
@@ -88,7 +96,7 @@ sales_crm_render_start($opp['name'], 'opps');
               <li class="<?= !empty($task['completed']) ? 'sales-crm-done' : '' ?>">
                 <div class="sales-crm-list-main">
                   <strong><?= sales_crm_h($task['title']) ?></strong>
-                  <span>Due <?= sales_crm_h($task['due']) ?></span>
+                  <span><?= $task['due'] !== '' ? 'Due ' . sales_crm_h($task['due']) : 'No due date' ?></span>
                 </div>
                 <span class="sales-crm-status"><?= !empty($task['completed']) ? 'Done' : 'Open' ?></span>
               </li>
@@ -98,14 +106,17 @@ sales_crm_render_start($opp['name'], 'opps');
           </section>
           <section class="sales-crm-card sales-crm-card--read">
             <div class="sales-crm-card-head"><h2>Interaction history</h2><?= sales_crm_badge('read') ?></div>
+            <?php if (sales_crm_is_live()): ?>
+              <p class="form-hint">GoHighLevel records interactions on the contact.</p>
+            <?php endif; ?>
             <?php if ($activities === []): ?>
-              <p class="sales-crm-empty">No interactions recorded for this opportunity.</p>
+              <p class="sales-crm-empty"><?= sales_crm_is_live() ? 'No interactions recorded for this contact.' : 'No interactions recorded for this opportunity.' ?></p>
             <?php else: ?>
             <ul class="sales-crm-list">
               <?php foreach (array_reverse($activities) as $activity): ?>
               <li>
                 <div class="sales-crm-list-main">
-                  <strong><?= sales_crm_h($activity['channel']) ?> · <?= sales_crm_h($activity['outcome']) ?></strong>
+                  <strong><?= sales_crm_h(implode(' · ', array_filter([$activity['channel'], $activity['outcome']], static fn($v): bool => (string) $v !== ''))) ?></strong>
                   <?php if (($activity['notes'] ?? '') !== ''): ?><span><?= sales_crm_h($activity['notes']) ?></span><?php endif; ?>
                   <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>
                 </div>
@@ -162,7 +173,7 @@ sales_crm_render_start($opp['name'], 'opps');
           <li>
             <div class="sales-crm-list-main">
               <strong><?= sales_crm_h($task['title']) ?></strong>
-              <span>Due <?= sales_crm_h($task['due']) ?></span>
+              <span><?= $task['due'] !== '' ? 'Due ' . sales_crm_h($task['due']) : 'No due date' ?></span>
             </div>
             <?= sales_crm_complete_task_form($task, $base . '&mode=edit') ?>
           </li>
@@ -190,7 +201,7 @@ sales_crm_render_start($opp['name'], 'opps');
         </form>
       </section>
       <?php else: ?>
-        <section class="sales-crm-card"><p class="sales-crm-empty">Your role does not allow this action. <a href="<?= sales_crm_h($base) ?>">View opportunity details</a></p></section>
+        <section class="sales-crm-card"><p class="sales-crm-empty"><?= sales_crm_is_live() ? 'The Sales CRM is read-only. Make changes in GoHighLevel.' : 'Your role does not allow this action.' ?> <a href="<?= sales_crm_h($base) ?>">View opportunity details</a></p></section>
       <?php endif; ?>
 <?php
 sales_crm_render_end();

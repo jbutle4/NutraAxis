@@ -6,7 +6,7 @@ function sales_crm_render_start(string $title, string $active): void
 {
     $local = sales_crm_is_local_prototype();
     $pageTitle = $title . ' | NutraAxis Sales';
-    $pageDescription = 'NutraAxis sales prototype for leads, opportunities, and follow-up.';
+    $pageDescription = 'NutraAxis sales for leads, opportunities, and follow-up.';
     $pageStylesheets = ['/assets/css/sales-crm.css'];
     $bodyClass = 'sales-crm-body';
     $store = sales_crm_load();
@@ -49,7 +49,9 @@ function sales_crm_render_start(string $title, string $active): void
       ?>
       <p class="sales-crm-hub-links">
         <a class="breadcrumb" href="<?= htmlspecialchars($hubBack['href']) ?>"><?= htmlspecialchars($hubBack['label']) ?></a>
-        <?php if (!$local): ?>
+        <?php if (sales_crm_is_live()): ?>
+          <span class="sales-crm-prototype">GoHighLevel records · Read-only · Make changes in GoHighLevel</span>
+        <?php elseif (!$local): ?>
           <span class="sales-crm-prototype">CRM prototype · Sample records · Changes are not sent to GoHighLevel</span>
         <?php endif; ?>
         <a href="/sales/manual/#page-<?= htmlspecialchars($guideAnchor) ?>">User guide for this page</a>
@@ -61,6 +63,9 @@ function sales_crm_render_start(string $title, string $active): void
         <a href="/sales-crm/interact.php" <?= $active === 'log' ? 'aria-current="page"' : '' ?>>Interactions</a>
         <a href="/sales-crm/mapping.php" <?= $active === 'map' ? 'aria-current="page"' : '' ?>>GoHighLevel Mapping</a>
       </nav>
+      <?php foreach (($store['warnings'] ?? []) as $warning): ?>
+        <div class="admin-notice is-pending" role="status"><?= sales_crm_h($warning) ?></div>
+      <?php endforeach; ?>
     <?php
 }
 
@@ -112,6 +117,9 @@ function sales_crm_contact_link(array $store, ?string $contactId): string
 
 function sales_crm_can(string $action): bool
 {
+    if (sales_crm_is_live()) {
+        return false;
+    }
     if (sales_crm_is_local_prototype()) {
         return true;
     }

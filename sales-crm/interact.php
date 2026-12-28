@@ -47,9 +47,9 @@ sales_crm_render_start('Interactions', 'log');
       <?php
         $activities = array_reverse($store['activities'] ?? []);
         if ($opportunity) {
-            $activities = array_values(array_filter($activities, fn(array $a): bool => ($a['opportunity_id'] ?? '') === $opportunity['id']));
+            $activities = array_values(array_filter($activities, fn(array $a): bool => sales_crm_related_to_opportunity($store, $a, $opportunity)));
         } elseif ($contact) {
-            $activities = array_values(array_filter($activities, fn(array $a): bool => ($a['contact_id'] ?? '') === $contact['id']));
+            $activities = array_values(array_filter($activities, fn(array $a): bool => ($a['contact_id'] ?? '') === $contact['id'] || in_array($contact['id'], $a['contact_ids'] ?? [], true)));
         }
       ?>
       <section class="sales-crm-card sales-crm-card--read">

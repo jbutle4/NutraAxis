@@ -218,6 +218,16 @@ function hub_sales_sections(array $items): array
                 ['Log Interaction', '/sales-crm/interact.php', 'Record calls, meetings, and emails, and schedule follow-ups. CRM prototype with simulated GoHighLevel.', 'clipboard'],
                 ['GoHighLevel Mapping', '/sales-crm/mapping.php', 'See how CRM fields correspond to GoHighLevel contacts, companies, opportunities, and activities.', 'links'],
             ];
+            require_once __DIR__ . '/sales-crm-ghl.php';
+            if (sales_crm_is_live()) {
+                $pages = [
+                    ['My Day', '/sales-crm/', 'Review appointments, follow-up tasks, and new leads from GoHighLevel.', 'calendar'],
+                    ['Leads', '/sales-crm/leads.php', 'Find and review NutraAxis contacts from GoHighLevel.', 'sales'],
+                    ['Opportunities', '/sales-crm/opportunities.php', 'Review the NutraAxis sales pipeline from GoHighLevel.', 'chart'],
+                    ['Log Interaction', '/sales-crm/interact.php', 'Review recorded calls, meetings, and emails from GoHighLevel.', 'clipboard'],
+                    ['GoHighLevel Mapping', '/sales-crm/mapping.php', 'See how CRM fields correspond to GoHighLevel contacts, companies, opportunities, and activities.', 'links'],
+                ];
+            }
             foreach ($pages as [$title, $href, $desc, $icon]) {
                 $sections['crm']['items'][] = array_merge($item, [
                     'title' => $title,
