@@ -34,7 +34,7 @@ GoHighLevel remains the system of record.
 | Opportunity owner | Opportunity `assignedTo` | Keep contact owner and opportunity owner distinct. |
 | Plan / to-do | Contact task `title`, `dueDate`, `assignedTo`, `completed` | Public API tasks attach to the contact. Show them on the opportunity Plan list. |
 | Appointment | Calendar event | A booking is not a completed visit. Offline bookings stay tentative. |
-| Log Interaction | Sales Activity plus optional task or appointment | Activity Type, Notes, Next Action, Next Action Date. |
+| Log Interaction | Sales Activity plus optional task or appointment | Activity Type, Notes, Next Action, Next Action Date. The Opportunity field stores the opportunity name and ID. Logging from an opportunity fills it automatically. Logging from a contact asks for an opportunity when the contact has one. The field stays empty when the contact has no opportunity. |
 | New NutraAxis contact tag | `nutraaxis-intake-only` | Never apply this tag to a shared Wells contact. |
 
 ## Live integration tests

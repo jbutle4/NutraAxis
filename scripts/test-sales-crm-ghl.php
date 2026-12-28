@@ -154,7 +154,7 @@ $GLOBALS['sales_crm_ghl_transport'] = static function (array $batch) use (&$requ
                 $data = ['records' => [
                     [
                         'id' => 'a1', 'locationId' => $location, 'createdAt' => '2026-12-20T15:00:00Z',
-                        'properties' => ['activity_type' => ['In-person visit'], 'activity_date_topic' => 'Synthetic visit', 'notes' => 'Synthetic note'],
+                        'properties' => ['activity_type' => ['In-person visit'], 'activity_date_topic' => 'Synthetic visit', 'notes' => 'Synthetic note', 'opportunity' => "Synthetic opportunity\nID: o1"],
                         'relations' => [['objectKey' => 'contact', 'recordId' => 'c1']],
                     ],
                     [
@@ -191,6 +191,7 @@ try {
     check_ghl(count($s['tasks']) === 1 && count($s['appointments']) === 1, 'tasks and appointments are deduplicated and scoped');
     check_ghl($s['appointments'][0]['start'] === $today . 'T10:00:00', 'appointments use Central time');
     check_ghl(array_column($s['activities'], 'id') === ['a1'], 'only related Sales Activity records are shown');
+    check_ghl(($s['activities'][0]['opportunity_id'] ?? '') === 'o1' && ($s['activities'][0]['opportunity_name'] ?? '') === 'Synthetic opportunity', 'interaction opportunity name and ID are read back');
     check_ghl(sales_crm_related_to_opportunity($s, $s['tasks'][0], $s['opportunities'][1]), 'contact tasks appear on related opportunities');
     check_ghl(count(sales_crm_my_day($s)['appointments']) === 1, 'My Day shows today appointments');
 

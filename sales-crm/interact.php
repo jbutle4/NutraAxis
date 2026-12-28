@@ -9,6 +9,12 @@ $contactId = (string) ($draft['contact_id'] ?? ($_GET['contact_id'] ?? ''));
 $opportunityId = (string) ($draft['opportunity_id'] ?? ($_GET['opportunity_id'] ?? ''));
 $contact = sales_crm_contact($store, $contactId);
 $opportunity = sales_crm_opportunity($store, $opportunityId);
+if ($opportunity && $contact && (string) ($opportunity['contact_id'] ?? '') !== (string) $contact['id']) {
+    $opportunity = null;
+    $opportunityId = '';
+}
+$contactOpportunities = $contact ? sales_crm_contact_opportunities($store, (string) $contact['id']) : [];
+$lockOpportunity = $opportunity !== null;
 $result = $_SESSION['sales_crm_result'] ?? null;
 unset($_SESSION['sales_crm_result']);
 $canCreate = sales_crm_can('create');
@@ -65,12 +71,13 @@ sales_crm_render_start('Interactions', 'log');
         <?php else: ?>
         <div class="admin-table-wrap">
           <table class="admin-table sales-crm-table">
-            <thead><tr><th>Date</th><th>Contact</th><th>Interaction</th><th>Notes</th></tr></thead>
+            <thead><tr><th>Date</th><th>Contact</th><th>Opportunity</th><th>Interaction</th><th>Notes</th></tr></thead>
             <tbody>
             <?php foreach ($activities as $activity): ?>
               <tr>
                 <td data-label="Date"><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></td>
                 <td data-label="Contact"><?= sales_crm_contact_link($store, $activity['contact_id'] ?? null) ?></td>
+                <td data-label="Opportunity"><?= sales_crm_h(sales_crm_activity_opportunity_text($store, $activity)) ?></td>
                 <td data-label="Interaction"><div><?= sales_crm_h($activity['channel']) ?><span class="sales-crm-secondary"><?= sales_crm_h($activity['outcome']) ?></span></div></td>
                 <td data-label="Notes"><?= sales_crm_h(($activity['notes'] ?? '') !== '' ? $activity['notes'] : '—') ?></td>
               </tr>
@@ -84,16 +91,9 @@ sales_crm_render_start('Interactions', 'log');
       <section class="sales-crm-card sales-crm-card--create">
         <div class="sales-crm-card-head"><h2>New interaction</h2><?= sales_crm_badge('create') ?></div>
         <form class="admin-form sales-crm-log" method="post" action="/sales-crm/action.php" data-log-form>
-          <?php if ($opportunity): ?>
-          <div class="form-group sales-crm-related-opportunity">
-            <label>Opportunity</label>
-            <a class="form-static sales-crm-opportunity-name" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opportunity['id']) ?>"><strong><?= sales_crm_h($opportunity['name']) ?></strong></a>
-          </div>
-          <?php endif; ?>
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="log_interaction" />
           <input type="hidden" name="request_id" value="<?= sales_crm_h(sales_crm_is_live() && !empty($draft['request_id']) ? $draft['request_id'] : bin2hex(random_bytes(8))) ?>" />
-          <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opportunityId) ?>" />
           <div class="form-group">
             <label for="contact_id">Contact</label>
             <select class="form-input" id="contact_id" name="contact_id" required>
@@ -103,6 +103,27 @@ sales_crm_render_start('Interactions', 'log');
               <?php endforeach; ?>
             </select>
           </div>
+          <div class="form-group sales-crm-related-opportunity" data-locked-opportunity <?= $lockOpportunity ? '' : 'hidden' ?>>
+            <label>Opportunity</label>
+            <div class="form-static">
+              <?php if ($opportunity): ?>
+              <a class="sales-crm-opportunity-name" href="/sales-crm/opportunity.php?id=<?= rawurlencode($opportunity['id']) ?>"><strong><?= sales_crm_h($opportunity['name']) ?></strong></a>
+              <span class="sales-crm-opportunity-id">ID: <?= sales_crm_h($opportunity['id']) ?></span>
+              <?php endif; ?>
+            </div>
+          </div>
+          <div class="form-group" data-opportunity-choice <?= $lockOpportunity ? 'hidden' : '' ?>>
+            <label for="opportunity_id">Opportunity</label>
+            <select class="form-input" id="opportunity_id" name="opportunity_id" <?= $lockOpportunity ? 'disabled' : '' ?> <?= !$lockOpportunity && $contactOpportunities !== [] ? 'required' : '' ?>>
+              <option value=""><?= $contactOpportunities === [] ? 'No opportunity' : 'Choose an opportunity' ?></option>
+              <?php foreach ($store['opportunities'] as $row): ?>
+              <option value="<?= sales_crm_h($row['id']) ?>" data-contact="<?= sales_crm_h($row['contact_id'] ?? '') ?>" <?= $opportunityId === $row['id'] ? 'selected' : '' ?> <?= $contact && ($row['contact_id'] ?? '') !== $contact['id'] ? 'hidden' : '' ?>><?= sales_crm_h($row['name']) ?> · <?= sales_crm_h($row['id']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <?php if ($lockOpportunity): ?>
+          <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opportunityId) ?>" data-locked-opportunity-id />
+          <?php endif; ?>
 
           <fieldset class="sales-crm-fieldset">
             <legend>Channel</legend>
@@ -149,7 +170,7 @@ sales_crm_render_start('Interactions', 'log');
           </details>
 
           <?php if (sales_crm_is_live()): ?>
-          <p class="form-hint">The interaction and time are saved to this contact in GoHighLevel.</p>
+          <p class="form-hint">The interaction is saved to this contact in GoHighLevel. The opportunity name and ID are saved on the interaction.</p>
           <?php else: ?>
           <details class="sales-crm-testing">
             <summary>Testing options</summary>
@@ -163,6 +184,40 @@ sales_crm_render_start('Interactions', 'log');
           </div>
         </form>
       </section>
+      <script>
+      (() => {
+        const form = document.querySelector('[data-log-form]');
+        if (!form) return;
+        const contact = form.querySelector('#contact_id');
+        const choice = form.querySelector('[data-opportunity-choice]');
+        const select = form.querySelector('#opportunity_id');
+        const locked = form.querySelector('[data-locked-opportunity]');
+        const lockedId = form.querySelector('[data-locked-opportunity-id]');
+        const lockedContact = <?= json_encode($lockOpportunity ? (string) ($opportunity['contact_id'] ?? '') : '') ?>;
+        const sync = () => {
+          const contactId = contact.value;
+          const keepLock = lockedContact !== '' && contactId === lockedContact;
+          if (locked) locked.hidden = !keepLock;
+          if (choice) choice.hidden = keepLock;
+          if (lockedId) lockedId.disabled = !keepLock;
+          if (!select) return;
+          select.disabled = keepLock;
+          let visible = 0;
+          [...select.options].forEach((option) => {
+            if (!option.value) return;
+            const show = contactId !== '' && option.dataset.contact === contactId;
+            option.hidden = !show;
+            if (show) visible += 1;
+            if (!show && option.selected) option.selected = false;
+          });
+          select.required = !keepLock && visible > 0;
+          const empty = select.querySelector('option[value=""]');
+          if (empty) empty.textContent = visible > 0 ? 'Choose an opportunity' : 'No opportunity';
+        };
+        contact.addEventListener('change', sync);
+        sync();
+      })();
+      </script>
       <?php endif; ?>
 <?php
 sales_crm_render_end();

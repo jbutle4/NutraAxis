@@ -405,9 +405,13 @@ function sales_crm_opportunity(array $store, ?string $id): ?array
     return $id ? sales_crm_find($store['opportunities'], $id) : null;
 }
 
-/** GoHighLevel tasks and Sales Activity records belong to contacts. */
+/** GoHighLevel tasks belong to contacts. Tagged interactions belong to the saved opportunity. */
 function sales_crm_related_to_opportunity(array $store, array $row, array $opp): bool
 {
+    $savedOpportunity = (string) ($row['opportunity_id'] ?? '');
+    if ($savedOpportunity !== '' && array_key_exists('channel', $row)) {
+        return $savedOpportunity === (string) ($opp['id'] ?? '');
+    }
     if (!empty($store['live'])) {
         $cid = (string) ($opp['contact_id'] ?? '');
         if ($cid === '') {
@@ -416,7 +420,51 @@ function sales_crm_related_to_opportunity(array $store, array $row, array $opp):
         return (string) ($row['contact_id'] ?? '') === $cid
             || in_array($cid, $row['contact_ids'] ?? [], true);
     }
-    return ($row['opportunity_id'] ?? '') === $opp['id'];
+    return $savedOpportunity === (string) ($opp['id'] ?? '');
+}
+
+function sales_crm_contact_opportunities(array $store, string $contactId): array
+{
+    return array_values(array_filter(
+        $store['opportunities'] ?? [],
+        static fn(array $opp): bool => (string) ($opp['contact_id'] ?? '') === $contactId
+    ));
+}
+
+function sales_crm_opportunity_field_value(string $name, string $id): string
+{
+    return trim($name) . "\nID: " . trim($id);
+}
+
+/** @return array{id: string, name: string} */
+function sales_crm_parse_opportunity_field(string $value): array
+{
+    $value = trim($value);
+    if ($value === '') {
+        return ['id' => '', 'name' => ''];
+    }
+    if (preg_match('/(?:^|\n)ID:\s*([A-Za-z0-9_-]+)\s*$/', $value, $match)) {
+        $name = trim((string) preg_replace('/(?:^|\n)ID:\s*[A-Za-z0-9_-]+\s*$/', '', $value));
+        return ['id' => $match[1], 'name' => $name];
+    }
+    return ['id' => '', 'name' => $value];
+}
+
+function sales_crm_activity_opportunity_text(array $store, array $activity): string
+{
+    $id = trim((string) ($activity['opportunity_id'] ?? ''));
+    $name = trim((string) ($activity['opportunity_name'] ?? ''));
+    if ($name === '' && $id !== '') {
+        $opp = sales_crm_opportunity($store, $id);
+        $name = trim((string) ($opp['name'] ?? ''));
+    }
+    if ($id === '' && $name === '') {
+        return 'No opportunity';
+    }
+    if ($name !== '' && $id !== '') {
+        return $name . ' · ' . $id;
+    }
+    return $name !== '' ? $name : $id;
 }
 
 function sales_crm_contact_name(array $contact): string
@@ -750,13 +798,23 @@ function sales_crm_log_interaction(array $input): array
         return ['ok' => false, 'error' => 'Choose a channel and outcome.', 'state' => 'failed'];
     }
 
+    $oppId = (string) ($input['opportunity_id'] ?? '');
+    $contactOpps = sales_crm_contact_opportunities($store, $contactId);
+    $opp = $oppId !== '' ? sales_crm_opportunity($store, $oppId) : null;
+    if ($oppId !== '' && ($opp === null || (string) ($opp['contact_id'] ?? '') !== $contactId)) {
+        return ['ok' => false, 'error' => 'The selected opportunity does not belong to this contact.', 'state' => 'failed'];
+    }
+    if ($oppId === '' && $contactOpps !== []) {
+        return ['ok' => false, 'error' => 'Choose an opportunity for this interaction.', 'state' => 'failed'];
+    }
+
     $undo = sales_crm_snapshot_undo($store, 'Interaction logged');
     $activityId = sales_crm_id('syn-ac');
-    $oppId = (string) ($input['opportunity_id'] ?? '');
     $store['activities'][] = [
         'id' => $activityId,
         'contact_id' => $contactId,
         'opportunity_id' => $oppId,
+        'opportunity_name' => (string) ($opp['name'] ?? ''),
         'channel' => $channel,
         'outcome' => $outcome,
         'notes' => trim((string) ($input['notes'] ?? '')),
@@ -991,7 +1049,7 @@ function sales_crm_mapping(): array
         ['ui' => 'Opportunity owner', 'ghl' => 'Opportunity assignedTo', 'notes' => 'Keep contact owner and opportunity owner distinct.'],
         ['ui' => 'Plan / to-do', 'ghl' => 'Contact task title, dueDate, assignedTo, completed', 'notes' => 'API tasks attach to the contact. Show them on the opportunity Plan list.'],
         ['ui' => 'Appointment', 'ghl' => 'Calendar event', 'notes' => 'A booking is not a completed visit. Offline bookings stay tentative.'],
-        ['ui' => 'Log Interaction', 'ghl' => 'Sales Activity object plus optional task or appointment', 'notes' => 'Fields: Activity Type, Notes, Next Action, Next Action Date.'],
+        ['ui' => 'Log Interaction', 'ghl' => 'Sales Activity object plus optional task or appointment', 'notes' => 'Fields: Activity Type, Notes, Next Action, Next Action Date, Opportunity. The Opportunity field stores the opportunity name and ID.'],
         ['ui' => 'New NutraAxis contact tag', 'ghl' => 'nutraaxis-intake-only', 'notes' => 'Apply only to new NutraAxis contacts, never to a shared Wells contact.'],
     ];
 }

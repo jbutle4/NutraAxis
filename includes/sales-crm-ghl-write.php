@@ -309,7 +309,7 @@ function sales_crm_write_contact(string $id): array
 }
 
 /** Return all opportunities for a contact, verifying that at least one belongs to NutraAxis. */
-function sales_crm_write_contact_opportunities(string $contactId): array
+function sales_crm_write_contact_opportunities(string $contactId, bool $requirePipeline = true): array
 {
     $contactId = sales_crm_write_id($contactId);
     $ctx = $GLOBALS['sales_crm_write']['context'];
@@ -338,7 +338,7 @@ function sales_crm_write_contact_opportunities(string $contactId): array
             $found = true;
         }
     }
-    if (!$found) {
+    if ($requirePipeline && !$found) {
         throw new RuntimeException('This contact is not in the NutraAxis pipeline.');
     }
     return $result;
@@ -1107,23 +1107,34 @@ function sales_crm_write_log_interaction(array $input): array
     $ctx = $GLOBALS['sales_crm_write']['context'];
     $contactId = sales_crm_write_id(sales_crm_write_input($input, 'contact_id'));
     $opportunityId = sales_crm_write_input($input, 'opportunity_id');
-    $opportunities = sales_crm_write_contact_opportunities($contactId);
+    $opportunities = sales_crm_write_contact_opportunities($contactId, false);
     sales_crm_write_contact($contactId);
 
-    $opp = null;
+    $pipelineOpportunities = [];
     foreach ($opportunities as $candidate) {
-        if (($candidate['pipelineId'] ?? '') !== $ctx['pipeline']) {
-            continue;
-        }
-        if ($opportunityId === '' || (string) ($candidate['id'] ?? '') === $opportunityId) {
-            $opp = $candidate;
-            break;
+        if (($candidate['pipelineId'] ?? '') === $ctx['pipeline']) {
+            $pipelineOpportunities[] = $candidate;
         }
     }
-    if ($opp === null) {
-        throw new RuntimeException('The selected opportunity does not belong to this contact.');
+    $opp = null;
+    if ($opportunityId !== '') {
+        foreach ($pipelineOpportunities as $candidate) {
+            if ((string) ($candidate['id'] ?? '') === $opportunityId) {
+                $opp = $candidate;
+                break;
+            }
+        }
+        if ($opp === null) {
+            throw new RuntimeException('The selected opportunity does not belong to this contact.');
+        }
+    } elseif ($pipelineOpportunities !== []) {
+        throw new RuntimeException('Choose an opportunity for this interaction.');
+    } elseif ($opportunities !== []) {
+        throw new RuntimeException('This contact is not in the NutraAxis pipeline.');
     }
-    $owner = sales_crm_ghl_text($opp['assignedTo'] ?? '') ?: $ctx['default_owner'];
+    $owner = $opp !== null
+        ? (sales_crm_ghl_text($opp['assignedTo'] ?? '') ?: $ctx['default_owner'])
+        : $ctx['default_owner'];
 
     $channels = [
         'In person' => 'inperson_visit',
@@ -1210,6 +1221,12 @@ function sales_crm_write_log_interaction(array $input): array
         'activity_type' => [$channels[$channel]],
         'notes' => implode("\n\n", $details),
     ];
+    if ($opp !== null) {
+        $properties['opportunity'] = sales_crm_opportunity_field_value(
+            sales_crm_ghl_text($opp['name'] ?? ''),
+            (string) ($opp['id'] ?? '')
+        );
+    }
 
     $activityId = sales_crm_write_step('activity', 'interaction', 'POST', '/objects/custom_objects.sales_activity/records', [
         'locationId' => $ctx['location'],

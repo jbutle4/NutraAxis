@@ -172,6 +172,7 @@ sales_crm_render_start(sales_crm_contact_name($contact), 'leads');
           <li>
             <div class="sales-crm-list-main">
               <strong><?= sales_crm_h(implode(' · ', array_filter([$activity['channel'], $activity['outcome']], static fn($v): bool => (string) $v !== ''))) ?></strong>
+              <span><?= sales_crm_h(sales_crm_activity_opportunity_text($store, $activity)) ?></span>
               <?php if (($activity['notes'] ?? '') !== ''): ?><span><?= sales_crm_h($activity['notes']) ?></span><?php endif; ?>
             </div>
             <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>

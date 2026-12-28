@@ -155,6 +155,25 @@ try {
     $activity = array_values($f['activities'])[0] ?? [];
     check_write(!empty($r['ok']) && count($f['activities']) === 1
         && ($activity['relations'][0]['recordId'] ?? '') === 'c1', 'retry links the existing interaction without duplicating it');
+    check_write(($activity['properties']['opportunity'] ?? '') === "Synthetic Clinic — Avery Test\nID: o1", 'interaction stores the opportunity name and ID');
+
+    crm_clear_requests();
+    $missing = array_merge($interaction, ['request_id' => 'interaction-request-missing', 'opportunity_id' => '']);
+    $r = crm_write('log_interaction', $missing);
+    check_write(empty($r['ok']) && crm_mutations() === [], 'contact with an opportunity must choose one');
+
+    crm_clear_requests();
+    $r = crm_write('log_interaction', [
+        'request_id' => 'interaction-no-opportunity', 'contact_id' => 'c3', 'opportunity_id' => '',
+        'channel' => 'Phone', 'outcome' => 'Follow up', 'notes' => 'No opportunity yet',
+    ]);
+    $open = null;
+    foreach ($GLOBALS['crm_fixture']['activities'] as $row) {
+        if (($row['properties']['notes'] ?? '') !== '' && str_contains((string) $row['properties']['notes'], 'No opportunity yet')) {
+            $open = $row;
+        }
+    }
+    check_write(!empty($r['ok']) && is_array($open) && !isset($open['properties']['opportunity']), 'contact without an opportunity can log an interaction');
     $appointment = array_values($f['appointments'])[0] ?? [];
     check_write(($appointment['appointmentStatus'] ?? '') === 'new' && ($appointment['toNotify'] ?? null) === false
         && ($appointment['startTime'] ?? '') === '2027-02-04T10:30:00-06:00', 'tentative appointment uses Central time and disables notifications');
