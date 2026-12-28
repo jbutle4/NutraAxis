@@ -93,7 +93,7 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
         <?php endif; ?>
       </section>
       <?php elseif (!$canCreate): ?>
-        <section class="sales-crm-card"><p class="sales-crm-empty"><?= sales_crm_is_live() ? 'The Sales CRM is read-only. Create leads in GoHighLevel.' : 'Your role does not allow creating leads.' ?></p></section>
+        <section class="sales-crm-card"><p class="sales-crm-empty">Your role does not allow creating leads.</p></section>
       <?php else: ?>
       <section class="sales-crm-card sales-crm-card--create">
         <div class="sales-crm-card-head">
@@ -107,13 +107,15 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
           <button type="button" data-mode="card" aria-pressed="false">Business card</button>
         </div>
         <div class="sales-crm-scan" data-scan-panel hidden>
-          <p class="form-hint">Paste badge or card text, or use a sample. Review the extracted fields before saving.</p>
+          <p class="form-hint"><?= sales_crm_is_live() ? 'Paste badge or card text. Review the extracted fields before saving.' : 'Paste badge or card text, or use a sample. Review the extracted fields before saving.' ?></p>
           <div class="admin-form">
             <div class="form-group"><label for="scan-raw">Scanned text</label><textarea class="form-input" id="scan-raw" rows="3"></textarea></div>
           </div>
           <div class="sales-crm-actions">
+            <?php if (!sales_crm_is_live()): ?>
             <button type="button" class="sales-crm-action" data-sample-badge>Try sample badge</button>
             <button type="button" class="sales-crm-action" data-sample-card>Try sample card</button>
+            <?php endif; ?>
             <button type="button" class="sales-crm-action sales-crm-action--create" data-apply-scan>Apply scanned details</button>
           </div>
           <p class="form-hint" data-scan-msg role="status"></p>
@@ -133,7 +135,7 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
         <form class="admin-form" method="post" action="/sales-crm/action.php" data-lead-form>
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="create_lead" />
-          <input type="hidden" name="request_id" value="<?= sales_crm_h(bin2hex(random_bytes(8))) ?>" />
+          <input type="hidden" name="request_id" value="<?= sales_crm_h(sales_crm_is_live() && !empty($draft['request_id']) ? $draft['request_id'] : bin2hex(random_bytes(8))) ?>" />
           <h3 class="sales-crm-subhead">Contact details</h3>
           <div class="sales-crm-fields">
             <div class="form-group"><label for="first">First name</label><input class="form-input" id="first" name="first" required value="<?= sales_crm_h($draft['first'] ?? '') ?>" autocomplete="given-name" /></div>
@@ -148,7 +150,7 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
               <label for="persona">Business type</label>
               <select class="form-input" id="persona" name="persona">
                 <option value="">Select persona</option>
-                <?php foreach (sales_crm_personas() as $persona): ?>
+                <?php foreach ((sales_crm_is_live() && !empty($store['field_options']['account_persona']) ? $store['field_options']['account_persona'] : sales_crm_personas()) as $persona): ?>
                 <option value="<?= sales_crm_h($persona) ?>" <?= (($draft['persona'] ?? '') === $persona) ? 'selected' : '' ?>><?= sales_crm_h($persona) ?></option>
                 <?php endforeach; ?>
               </select>
@@ -166,12 +168,27 @@ sales_crm_render_start($creating ? 'Create lead' : 'Leads', 'leads');
               </select>
             </div>
             <div class="form-group"><label for="event">Event</label><input class="form-input" id="event" name="event" value="<?= sales_crm_h($draft['event'] ?? $store['event']) ?>" /></div>
+            <?php if (sales_crm_is_live()): ?>
+            <div class="form-group">
+              <label for="opportunity_type">Opportunity type</label>
+              <select class="form-input" id="opportunity_type" name="opportunity_type">
+                <option value="">Not set</option>
+                <?php foreach (($store['field_options']['na_opportunity_type'] ?? ['Provider', 'Platform', 'Distribution', 'International', 'White label']) as $type): ?>
+                <option value="<?= sales_crm_h($type) ?>" <?= (($draft['opportunity_type'] ?? '') === $type) ? 'selected' : '' ?>><?= sales_crm_h($type) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <?php endif; ?>
             <div class="form-group"><label for="follow_up">Next follow-up</label><input class="form-input" id="follow_up" name="follow_up" type="date" value="<?= sales_crm_h($draft['follow_up'] ?? '') ?>" /></div>
           </div>
+          <?php if (sales_crm_is_live()): ?>
+            <p class="form-hint">New leads start in New Lead and are assigned to Robin Olinto in GoHighLevel.</p>
+          <?php else: ?>
           <details class="sales-crm-testing">
             <summary>Testing options</summary>
             <label class="checkbox-label"><input type="checkbox" name="simulate_fail" value="1" /> Simulate a failed save</label>
           </details>
+          <?php endif; ?>
           <div class="sales-crm-form-footer">
             <button class="btn-primary sales-crm-save--create" type="submit">Create lead</button>
             <a class="btn-secondary" href="/sales-crm/leads.php">Cancel</a>

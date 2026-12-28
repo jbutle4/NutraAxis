@@ -1,6 +1,6 @@
 # NutraAxis Sales UI — field mapping and prototype notes
 
-The Operations portal displays read-only GoHighLevel records. The local prototype uses synthetic records and simulated GoHighLevel. Neither mode writes to GoHighLevel.
+The Operations portal reads, creates, and updates GoHighLevel records according to the user's Contacts List permissions. The local prototype uses synthetic records and simulated GoHighLevel.
 
 ## Runtime
 
@@ -9,7 +9,11 @@ GoHighLevel remains the system of record.
 - UI: `/sales-crm/`
 - Azure App Service reads live records from the existing NutraAxis opportunities pipeline using the server-side `GHL_CRM_TOKEN` and `GHL_CRM_LOCATION_ID` settings. The CRM does not use the marketing token `GHL_PIT`.
 - The portal shows opportunities in that pipeline and their linked contacts, companies, tasks, appointments, and Sales Activity records. Records are read on each page request and are not copied into a CRM database.
-- Live CRM screens are read-only. Creating, updating, completing tasks, retrying, undoing, and resetting are disabled in the portal.
+- Users with Contacts List create permission can create leads, tasks, and interactions. Users with Contacts List update permission can edit contacts and opportunities and complete tasks. Deleting records, undoing changes, and resetting data are unavailable in the live portal.
+- New leads are checked against all GoHighLevel contacts by phone and email. Any existing match stops creation.
+- Existing NutraAxis opportunities for shared Wells contacts can be updated, and users can add tasks and interactions to those contacts. Their contact details and opportunity owners cannot be changed through the portal.
+- Company names are stored on new contacts. New companies are created and linked when GoHighLevel permits it. Existing companies are not modified.
+- A private directory outside the web root stores short-lived save-status records containing request hashes and record IDs. These allow partial saves to resume without duplicating records and are removed after seven days.
 - If GoHighLevel cannot be read, the portal shows an error and does not substitute sample records.
 - Local prototype store: `var/sales-crm/store.json` (gitignored). Local prototype mode runs on localhost or the PHP CLI server and uses synthetic records.
 - The previous Azure prototype store, `data/sales-crm/store.json` above the web root, is no longer read or changed by the live CRM.
@@ -33,9 +37,10 @@ GoHighLevel remains the system of record.
 | Log Interaction | Sales Activity plus optional task or appointment | Activity Type, Notes, Next Action, Next Action Date. |
 | New NutraAxis contact tag | `nutraaxis-intake-only` | Never apply this tag to a shared Wells contact. |
 
-## Live read tests
+## Live integration tests
 
-`scripts/test-sales-crm-ghl.php` uses synthetic responses to test field mapping, pipeline isolation, pagination, errors, and blocked writes.
+`scripts/test-sales-crm-ghl.php` uses synthetic responses to test field mapping, pipeline isolation, pagination, and errors.
+`scripts/test-sales-crm-ghl-write.php` uses synthetic responses to test creation, updates, duplicates, shared contacts, and retries.
 
 ## Acceptance cases covered by `scripts/test-sales-crm.php`
 

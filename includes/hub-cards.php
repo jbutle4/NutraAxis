@@ -222,9 +222,9 @@ function hub_sales_sections(array $items): array
             if (sales_crm_is_live()) {
                 $pages = [
                     ['My Day', '/sales-crm/', 'Review appointments, follow-up tasks, and new leads from GoHighLevel.', 'calendar'],
-                    ['Leads', '/sales-crm/leads.php', 'Find and review NutraAxis contacts from GoHighLevel.', 'sales'],
-                    ['Opportunities', '/sales-crm/opportunities.php', 'Review the NutraAxis sales pipeline from GoHighLevel.', 'chart'],
-                    ['Log Interaction', '/sales-crm/interact.php', 'Review recorded calls, meetings, and emails from GoHighLevel.', 'clipboard'],
+                    ['Leads', '/sales-crm/leads.php', 'Find, create, and update NutraAxis contacts in GoHighLevel.', 'sales'],
+                    ['Opportunities', '/sales-crm/opportunities.php', 'Review and update the NutraAxis sales pipeline in GoHighLevel.', 'chart'],
+                    ['Log Interaction', '/sales-crm/interact.php', 'Record and review calls, meetings, and emails in GoHighLevel.', 'clipboard'],
                     ['GoHighLevel Mapping', '/sales-crm/mapping.php', 'See how CRM fields correspond to GoHighLevel contacts, companies, opportunities, and activities.', 'links'],
                 ];
             }

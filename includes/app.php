@@ -1566,7 +1566,7 @@ function sales_crm_hub_description(): string
 {
     require_once __DIR__ . '/sales-crm-ghl.php';
     return sales_crm_is_live()
-        ? 'View leads, opportunities, follow-up tasks, and interactions from GoHighLevel.'
+        ? 'Manage leads, opportunities, follow-up tasks, and interactions in GoHighLevel.'
         : 'CRM prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GoHighLevel only.';
 }
 

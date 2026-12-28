@@ -22,7 +22,7 @@ sales_crm_render_start('My Opportunities', 'opps');
         <div>
           <div class="section-label">Sales</div>
           <h1>My Opportunities</h1>
-          <p class="page-lead"><?= sales_crm_is_live() ? 'Review the NutraAxis pipeline in GoHighLevel.' : 'Review the NutraAxis pipeline or edit an existing opportunity.' ?></p>
+          <p class="page-lead"><?= sales_crm_is_live() ? 'Review and update the NutraAxis pipeline in GoHighLevel.' : 'Review the NutraAxis pipeline or edit an existing opportunity.' ?></p>
         </div>
         <?php if (sales_crm_can('create')): ?>
         <a class="sales-crm-action sales-crm-action--create" href="/sales-crm/leads.php?mode=create">+ Create lead</a>

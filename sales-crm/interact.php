@@ -89,7 +89,7 @@ sales_crm_render_start('Interactions', 'log');
         <form class="admin-form sales-crm-log" method="post" action="/sales-crm/action.php" data-log-form>
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="log_interaction" />
-          <input type="hidden" name="request_id" value="<?= sales_crm_h(bin2hex(random_bytes(8))) ?>" />
+          <input type="hidden" name="request_id" value="<?= sales_crm_h(sales_crm_is_live() && !empty($draft['request_id']) ? $draft['request_id'] : bin2hex(random_bytes(8))) ?>" />
           <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opportunityId) ?>" />
           <div class="form-group">
             <label for="contact_id">Contact</label>
@@ -127,18 +127,33 @@ sales_crm_render_start('Interactions', 'log');
             <div class="sales-crm-fields">
               <div class="form-group"><label for="follow_title">Follow-up task</label><input class="form-input" id="follow_title" name="follow_title" placeholder="Optional next action" value="<?= sales_crm_h($draft['follow_title'] ?? '') ?>" /></div>
               <div class="form-group"><label for="follow_due">Follow-up due</label><input class="form-input" id="follow_due" name="follow_due" type="date" value="<?= sales_crm_h($draft['follow_due'] ?? '') ?>" /></div>
-              <div class="form-group"><label for="appointment_start">Appointment</label><input class="form-input" id="appointment_start" name="appointment_start" type="datetime-local" value="<?= sales_crm_h($draft['appointment_start'] ?? '') ?>" /></div>
+              <div class="form-group"><label for="appointment_start"><?= sales_crm_is_live() ? 'Appointment (Central time)' : 'Appointment' ?></label><input class="form-input" id="appointment_start" name="appointment_start" type="datetime-local" value="<?= sales_crm_h($draft['appointment_start'] ?? '') ?>" /></div>
+              <?php if (sales_crm_is_live()): ?>
+              <div class="form-group">
+                <label for="calendar_id">Appointment calendar</label>
+                <select class="form-input" id="calendar_id" name="calendar_id">
+                  <option value="">Choose a calendar</option>
+                  <?php foreach (($store['calendars'] ?? []) as $calendarId => $calendarName): ?>
+                  <option value="<?= sales_crm_h((string) $calendarId) ?>" <?= (($draft['calendar_id'] ?? '') === (string) $calendarId) ? 'selected' : '' ?>><?= sales_crm_h($calendarName) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+              <?php endif; ?>
               <div class="form-group form-group--stacked">
                 <label class="checkbox-label"><input type="checkbox" name="offline" value="1" <?= !empty($draft['offline']) ? 'checked' : '' ?> /> Save appointment as tentative / offline</label>
               </div>
             </div>
           </details>
 
+          <?php if (sales_crm_is_live()): ?>
+          <p class="form-hint">The interaction and time are saved to this contact in GoHighLevel.</p>
+          <?php else: ?>
           <details class="sales-crm-testing">
             <summary>Testing options</summary>
             <label class="checkbox-label"><input type="checkbox" name="simulate_fail" value="1" /> Simulate a failed save</label>
           </details>
           <p class="form-hint">Rep <?= sales_crm_h($store['rep']['name']) ?> and time are captured automatically.</p>
+          <?php endif; ?>
           <div class="sales-crm-form-footer">
             <button class="btn-primary sales-crm-save--create" type="submit">Save interaction</button>
             <a class="btn-secondary" href="<?= sales_crm_h($opportunity ? '/sales-crm/opportunity.php?id=' . rawurlencode($opportunity['id']) : ($contact ? '/sales-crm/contact.php?id=' . rawurlencode($contact['id']) : '/sales-crm/')) ?>">Cancel</a>

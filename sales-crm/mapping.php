@@ -9,7 +9,7 @@ sales_crm_render_start('Field mapping', 'map');
         <div>
           <div class="section-label">Sales</div>
           <h1>Field-to-GHL mapping</h1>
-          <p class="page-lead"><?= sales_crm_is_live() ? 'These GoHighLevel fields supply the records displayed in the Sales CRM.' : 'The prototype writes to a simulated store. These are the live GoHighLevel targets for the later integration.' ?></p>
+          <p class="page-lead"><?= sales_crm_is_live() ? 'The Sales CRM reads and saves these GoHighLevel fields.' : 'The prototype writes to a simulated store. These are the live GoHighLevel targets for the later integration.' ?></p>
         </div>
       </div>
       <section class="sales-crm-card sales-crm-card--read">

@@ -8,10 +8,92 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 sales_crm_require_csrf();
 
-$action = (string) ($_POST['action'] ?? '');
-$return = (string) ($_POST['return'] ?? '');
+$action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+$return = is_string($_POST['return'] ?? null) ? $_POST['return'] : '';
 if ($return === '' || !str_starts_with($return, '/sales-crm/')) {
     $return = '/sales-crm/';
+}
+
+if (sales_crm_is_live()) {
+    require_once dirname(__DIR__) . '/includes/sales-crm-ghl-write.php';
+    $permissions = [
+        'create_lead' => 'create',
+        'add_task' => 'create',
+        'log_interaction' => 'create',
+        'update_opportunity' => 'update',
+        'update_contact' => 'update',
+        'complete_task' => 'update',
+    ];
+    if (!isset($permissions[$action])) {
+        http_response_code(400);
+        exit('This action is not available in the live Sales CRM.');
+    }
+    $allowed = $permissions[$action] === 'create'
+        ? auth_can_create('ContactsList')
+        : auth_can_update('ContactsList');
+    if (!$allowed) {
+        auth_render_access_denied('You do not have permission to make this change in the Sales CRM.');
+        exit;
+    }
+
+    $post = [];
+    foreach ($_POST as $key => $value) {
+        if (is_string($value)) {
+            $post[$key] = $value;
+        } elseif ($key === 'original' && is_array($value)) {
+            $post[$key] = array_filter($value, 'is_string');
+        } else {
+            http_response_code(400);
+            exit('Invalid form data.');
+        }
+    }
+    $result = sales_crm_ghl_write($action, $post);
+    $result['live'] = true;
+    $id = static fn(string $key): string => rawurlencode((string) ($post[$key] ?? ''));
+
+    switch ($action) {
+        case 'create_lead':
+            $return = '/sales-crm/leads.php?mode=create';
+            if (!empty($result['ok'])) {
+                $return = '/sales-crm/contact.php?id=' . rawurlencode((string) $result['contact_id']);
+            } else {
+                $_SESSION['sales_crm_lead_draft'] = $post;
+            }
+            break;
+        case 'update_opportunity':
+            $return = '/sales-crm/opportunity.php?id=' . $id('id');
+            if (empty($result['ok'])) {
+                $_SESSION['sales_crm_opportunity_draft'] = $post;
+                $return .= '&mode=edit';
+            }
+            break;
+        case 'update_contact':
+            $return = '/sales-crm/contact.php?id=' . $id('id');
+            if (empty($result['ok'])) {
+                $_SESSION['sales_crm_contact_draft'] = $post;
+                $return .= '&mode=edit';
+            }
+            break;
+        case 'add_task':
+            $return = '/sales-crm/opportunity.php?id=' . $id('opportunity_id');
+            if (empty($result['ok'])) {
+                $_SESSION['sales_crm_task_draft'] = $post;
+                $return .= '&mode=task';
+            }
+            break;
+        case 'log_interaction':
+            $return = '/sales-crm/contact.php?id=' . $id('contact_id');
+            if (empty($result['ok'])) {
+                $_SESSION['sales_crm_log_draft'] = $post;
+                $return = '/sales-crm/interact.php?' . http_build_query([
+                    'contact_id' => $post['contact_id'] ?? '',
+                    'opportunity_id' => $post['opportunity_id'] ?? '',
+                ]);
+            }
+            break;
+    }
+    $_SESSION['sales_crm_result'] = $result;
+    sales_crm_redirect($return);
 }
 
 if (!sales_crm_is_local_prototype()) {

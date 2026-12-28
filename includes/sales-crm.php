@@ -362,7 +362,7 @@ function sales_crm_load(): array
 function sales_crm_save(array $store): void
 {
     if (sales_crm_is_live()) {
-        throw new RuntimeException('The Sales CRM is read-only. Make changes in GoHighLevel.');
+        throw new RuntimeException('The prototype store is disabled in the live Sales CRM.');
     }
     $path = sales_crm_store_path();
     sales_crm_ensure_dir($path);
@@ -983,7 +983,7 @@ function sales_crm_mapping(): array
 {
     return [
         ['ui' => 'Contact name, email, phone', 'ghl' => 'Contact firstName, lastName, email, phone', 'notes' => 'Match phone first, then email. Email-only records are allowed.'],
-        ['ui' => 'Company name', 'ghl' => 'Contact companyName and Company / business record', 'notes' => 'Shared Wells companies are display-only in this prototype.'],
+        ['ui' => 'Company name', 'ghl' => 'Contact companyName and Company / business record', 'notes' => 'Existing companies are left unchanged when creating a lead.'],
         ['ui' => 'Business type', 'ghl' => 'Company Account Persona', 'notes' => 'Clinic specialty. Copied to contact and opportunity by existing GHL workflows.'],
         ['ui' => 'Company description', 'ghl' => 'Company Description', 'notes' => 'Free-text business description. Writes need businesses.write.'],
         ['ui' => 'Lead source / event', 'ghl' => 'Opportunity NA Lead Source, NA Source Event, Opportunity Source', 'notes' => 'Keep these available for reporting.'],
@@ -1014,10 +1014,6 @@ function sales_crm_boot_page(): array
     }
 
     header('Cache-Control: private, no-store');
-    if (basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'action.php') {
-        http_response_code(403);
-        exit('The Sales CRM is read-only. Make changes in GoHighLevel.');
-    }
     try {
         return sales_crm_load();
     } catch (RuntimeException $e) {
@@ -1058,7 +1054,7 @@ function sales_crm_csrf_token(): string
 
 function sales_crm_require_csrf(): void
 {
-    $token = (string) ($_POST['csrf'] ?? '');
+    $token = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
     if ($token === '' || !hash_equals(sales_crm_csrf_token(), $token)) {
         http_response_code(400);
         exit('Invalid form token.');

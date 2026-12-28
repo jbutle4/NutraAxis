@@ -22,13 +22,30 @@ if (!in_array($mode, ['view', 'edit', 'task'], true)) {
 $edit = $opp;
 $editDraft = $_SESSION['sales_crm_opportunity_draft'] ?? null;
 unset($_SESSION['sales_crm_opportunity_draft']);
-if ($mode === 'edit' && is_array($editDraft) && (string) ($editDraft['id'] ?? '') === (string) $opp['id']) {
-    foreach (['stage', 'value', 'close_date', 'opportunity_type'] as $field) {
-        if (isset($editDraft[$field])) {
-            $edit[$field] = $editDraft[$field];
-        }
+if (!($mode === 'edit' && is_array($editDraft) && (string) ($editDraft['id'] ?? '') === (string) $opp['id'])) {
+    $editDraft = [];
+}
+foreach (['name', 'stage', 'status', 'value', 'close_date', 'opportunity_type', 'owner_id'] as $field) {
+    if (isset($editDraft[$field])) {
+        $edit[$field] = $editDraft[$field];
     }
 }
+$live = sales_crm_is_live();
+$opportunityTypes = $live ? ($store['field_options']['na_opportunity_type'] ?? []) : ['Provider', 'Platform', 'Distribution', 'International', 'White label'];
+if ($live && $opportunityTypes === []) {
+    $opportunityTypes = ['Provider', 'Platform', 'Distribution', 'International', 'White label'];
+}
+$originalValues = [];
+if ($live) {
+    foreach (['name', 'stage', 'status', 'value', 'close_date', 'opportunity_type', 'owner_id'] as $field) {
+        $originalValues[$field] = $opp[$field] ?? '';
+    }
+    if (isset($editDraft['original']) && is_array($editDraft['original'])) {
+        $originalValues = $editDraft['original'];
+    }
+}
+$ownerOptions = $store['owner_options'] ?? [];
+$sharedContact = !empty($contact['shared_wells']);
 $taskDraft = $_SESSION['sales_crm_task_draft'] ?? [];
 unset($_SESSION['sales_crm_task_draft']);
 if ((string) ($taskDraft['opportunity_id'] ?? '') !== (string) $opp['id']) {
@@ -135,25 +152,64 @@ sales_crm_render_start($opp['name'], 'opps');
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="update_opportunity" />
           <input type="hidden" name="id" value="<?= sales_crm_h($opp['id']) ?>" />
+          <?= sales_crm_request_field($editDraft) ?>
+          <?= sales_crm_original_fields($originalValues) ?>
+          <?php if ($live && $sharedContact): ?>
+            <p class="form-hint">Shared Wells contact. Saving changes only this NutraAxis opportunity. Contact details, owners, followers, tags, and source remain unchanged.</p>
+          <?php endif; ?>
           <div class="sales-crm-fields">
+            <?php if ($live): ?>
+            <div class="form-group"><label for="name">Opportunity name</label><input class="form-input" id="name" name="name" maxlength="255" required value="<?= sales_crm_h($edit['name']) ?>" /></div>
+            <?php endif; ?>
             <div class="form-group">
               <label for="stage">Stage</label>
               <select class="form-input" id="stage" name="stage">
+                <?php if ($live && !in_array($edit['stage'], sales_crm_stages(), true)): ?>
+                <option value="<?= sales_crm_h($edit['stage']) ?>" selected><?= sales_crm_h($edit['stage']) ?></option>
+                <?php endif; ?>
                 <?php foreach (sales_crm_stages() as $stage): ?>
                 <option value="<?= sales_crm_h($stage) ?>" <?= $edit['stage'] === $stage ? 'selected' : '' ?>><?= sales_crm_h($stage) ?></option>
                 <?php endforeach; ?>
               </select>
             </div>
-            <div class="form-group"><label for="value">Value</label><input class="form-input" id="value" name="value" type="number" min="0" step="1" value="<?= sales_crm_h((string) $edit['value']) ?>" /></div>
+            <div class="form-group"><label for="value">Value</label><input class="form-input" id="value" name="value" type="number" min="0" step="<?= $live ? '0.01' : '1' ?>" value="<?= sales_crm_h((string) $edit['value']) ?>" /></div>
             <div class="form-group"><label for="close_date">Expected close</label><input class="form-input" id="close_date" name="close_date" type="date" value="<?= sales_crm_h($edit['close_date']) ?>" /></div>
             <div class="form-group">
               <label for="opportunity_type">Opportunity type</label>
               <select class="form-input" id="opportunity_type" name="opportunity_type">
-                <?php foreach (['Provider', 'Platform', 'Distribution', 'International', 'White label'] as $type): ?>
+                <?php if ($live && (($opp['opportunity_type'] ?? '') === '' || ($edit['opportunity_type'] ?? '') === '')): ?>
+                <option value="" <?= ($edit['opportunity_type'] ?? '') === '' ? 'selected' : '' ?>>Not set</option>
+                <?php endif; ?>
+                <?php foreach ($opportunityTypes as $type): ?>
                 <option value="<?= sales_crm_h($type) ?>" <?= ($edit['opportunity_type'] ?? '') === $type ? 'selected' : '' ?>><?= sales_crm_h($type) ?></option>
                 <?php endforeach; ?>
               </select>
             </div>
+            <?php if ($live): ?>
+            <div class="form-group">
+              <label for="status">Status</label>
+              <select class="form-input" id="status" name="status">
+                <?php foreach (['open', 'won', 'lost', 'abandoned'] as $status): ?>
+                <option value="<?= $status ?>" <?= ($edit['status'] ?? '') === $status ? 'selected' : '' ?>><?= ucfirst($status) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <?php if (!$sharedContact): ?>
+            <div class="form-group">
+              <label for="owner_id">Opportunity owner</label>
+              <select class="form-input" id="owner_id" name="owner_id">
+                <?php if (($opp['owner_id'] ?? '') === ''): ?>
+                <option value="" <?= ($edit['owner_id'] ?? '') === '' ? 'selected' : '' ?>>Unassigned</option>
+                <?php elseif (!isset($ownerOptions[$opp['owner_id']])): ?>
+                <option value="<?= sales_crm_h($opp['owner_id']) ?>" <?= ($edit['owner_id'] ?? '') === $opp['owner_id'] ? 'selected' : '' ?>><?= sales_crm_h($opp['owner']) ?></option>
+                <?php endif; ?>
+                <?php foreach ($ownerOptions as $ownerId => $ownerName): ?>
+                <option value="<?= sales_crm_h((string) $ownerId) ?>" <?= ($edit['owner_id'] ?? '') === (string) $ownerId ? 'selected' : '' ?>><?= sales_crm_h($ownerName) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <?php endif; ?>
+            <?php endif; ?>
           </div>
           <div class="sales-crm-form-footer">
             <button class="btn-primary sales-crm-save--update" type="submit">Save changes</button>
@@ -188,11 +244,15 @@ sales_crm_render_start($opp['name'], 'opps');
         <form class="admin-form" method="post" action="/sales-crm/action.php">
           <input type="hidden" name="csrf" value="<?= sales_crm_h(sales_crm_csrf_token()) ?>" />
           <input type="hidden" name="action" value="add_task" />
+          <?= sales_crm_request_field($taskDraft) ?>
           <input type="hidden" name="contact_id" value="<?= sales_crm_h($opp['contact_id']) ?>" />
           <input type="hidden" name="opportunity_id" value="<?= sales_crm_h($opp['id']) ?>" />
           <div class="sales-crm-fields">
             <div class="form-group"><label for="title">To-do</label><input class="form-input" id="title" name="title" required value="<?= sales_crm_h($taskDraft['title'] ?? '') ?>" /></div>
             <div class="form-group"><label for="due">Due date</label><input class="form-input" id="due" name="due" type="date" required value="<?= sales_crm_h($taskDraft['due'] ?? '') ?>" /></div>
+            <?php if ($live): ?>
+            <div class="form-group sales-crm-wide"><label for="body">Details</label><textarea class="form-input" id="body" name="body" rows="2"><?= sales_crm_h($taskDraft['body'] ?? '') ?></textarea></div>
+            <?php endif; ?>
           </div>
           <div class="sales-crm-form-footer">
             <button class="btn-primary sales-crm-save--create" type="submit">Create task</button>
@@ -201,7 +261,7 @@ sales_crm_render_start($opp['name'], 'opps');
         </form>
       </section>
       <?php else: ?>
-        <section class="sales-crm-card"><p class="sales-crm-empty"><?= sales_crm_is_live() ? 'The Sales CRM is read-only. Make changes in GoHighLevel.' : 'Your role does not allow this action.' ?> <a href="<?= sales_crm_h($base) ?>">View opportunity details</a></p></section>
+        <section class="sales-crm-card"><p class="sales-crm-empty">Your role does not allow this action. <a href="<?= sales_crm_h($base) ?>">View opportunity details</a></p></section>
       <?php endif; ?>
 <?php
 sales_crm_render_end();

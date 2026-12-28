@@ -31,6 +31,38 @@ function sales_crm_ghl_text(mixed $value): string
     return '';
 }
 
+function sales_crm_ghl_persona_label(string $value): string
+{
+    $labels = [
+        'wellnessiv_clinic' => 'Wellness/IV Clinic',
+        'aestheticsmedspa' => 'Aesthetics/MedSpa',
+        'dermatology' => 'Dermatology',
+        'obgyn' => 'OB/GYN',
+        'urology' => 'Urology',
+        'endomethormone' => 'Endo/Met/Hormone',
+        'functionalintegrative' => 'Functional/Integrative',
+        'naturopathicholistic' => 'Naturopathic/Holistic',
+        'general_practice' => 'General Practice',
+        'telehealth' => 'Telehealth',
+        'chiropractic' => 'Chiropractic',
+        'mens_health' => "Men's Health",
+        'womens_health' => "Women's Health",
+        'sportperformance' => 'Sport/Performance',
+        'longevityconcierge' => 'Longevity/Concierge',
+        'affiliatepartner' => 'Affiliate/Partner',
+        'gpoplatform' => 'GPO/Platform',
+        '503a_pharmacy' => '503A Pharmacy',
+        'peptide_distributor' => 'Peptide Distributor',
+        'other' => 'Other',
+    ];
+    return $labels[$value] ?? $value;
+}
+
+function sales_crm_ghl_shared_text(string $value): bool
+{
+    return (bool) preg_match('/(^|[^a-z])wells([^a-z]|$)/i', $value);
+}
+
 function sales_crm_ghl_date(mixed $value, bool $withTime = false): string
 {
     if ($value === null || $value === '' || is_array($value)) {
@@ -102,7 +134,7 @@ function sales_crm_ghl_transport(array $requests): array
                 'Content-Type: application/json',
             ],
         ]);
-        if ($request['method'] === 'POST') {
+        if (in_array($request['method'], ['POST', 'PUT'], true)) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($request['body'], JSON_THROW_ON_ERROR));
         }
         curl_multi_add_handle($multi, $ch);
@@ -407,6 +439,40 @@ function sales_crm_ghl_load(): array
         }
         $users[(string) $user['id']] = $name !== '' ? $name : 'Assigned user';
     }
+    $store['owner_options'] = [];
+    foreach (($data['users']['users'] ?? []) as $user) {
+        if (!is_array($user) || empty($user['id'])) {
+            continue;
+        }
+        $uid = (string) $user['id'];
+        $used = false;
+        foreach ($opportunities as $opportunity) {
+            if ((string) ($opportunity['assignedTo'] ?? '') === $uid) {
+                $used = true;
+                break;
+            }
+        }
+        $portalUser = function_exists('auth_user') && !sales_crm_is_local_prototype() ? auth_user() : null;
+        $portalEmail = is_array($portalUser) ? strtolower(sales_crm_ghl_text($portalUser['email'] ?? ($portalUser['Email'] ?? ''))) : '';
+        if ($used || strcasecmp($users[$uid] ?? '', 'Robin Olinto') === 0
+            || ($portalEmail !== '' && strtolower(sales_crm_ghl_text($user['email'] ?? '')) === $portalEmail)) {
+            $store['owner_options'][$uid] = $users[$uid];
+        }
+    }
+    foreach (sales_crm_ghl_list($data['fields'], 'customFields') as $field) {
+        $key = (string) ($field['fieldKey'] ?? '');
+        if (in_array($key, ['opportunity.na_opportunity_type', 'opportunity.account_persona', 'opportunity.na_lead_source'], true)
+            && isset($field['picklistOptions']) && is_array($field['picklistOptions'])) {
+            $options = [];
+            foreach ($field['picklistOptions'] as $option) {
+                $label = is_array($option) ? sales_crm_ghl_text($option['label'] ?? ($option['value'] ?? '')) : sales_crm_ghl_text($option);
+                if ($label !== '') {
+                    $options[] = $label;
+                }
+            }
+            $store['field_options'][substr($key, strlen('opportunity.'))] = $options;
+        }
+    }
     $owner = static function (mixed $id) use ($users): string {
         $id = sales_crm_ghl_text($id);
         return $id === '' ? 'Unassigned' : ($users[$id] ?? 'Assigned user');
@@ -500,6 +566,8 @@ function sales_crm_ghl_load(): array
             'phone' => sales_crm_ghl_text($contact['phone'] ?? ''),
             'company_id' => $companyId,
             'owner' => $owner($contact['assignedTo'] ?? ''),
+            'edit_first' => $cid === $detailContact ? sales_crm_ghl_text($detail['contact']['contact']['firstName'] ?? '') : '',
+            'edit_last' => $cid === $detailContact ? sales_crm_ghl_text($detail['contact']['contact']['lastName'] ?? '') : '',
             'shared_wells' => $shared,
             'followers' => array_values(array_map($owner, is_array($contact['followers'] ?? null) ? $contact['followers'] : [])),
             'tags' => $tags,
@@ -519,8 +587,10 @@ function sales_crm_ghl_load(): array
             if (is_array($business) && sales_crm_ghl_in_location($business, $location) && (string) ($business['id'] ?? '') === $businessId) {
                 $companies[$businessId]['name'] = sales_crm_ghl_text($business['name'] ?? '') ?: $companies[$businessId]['name'];
                 $companies[$businessId]['description'] = sales_crm_ghl_text($business['description'] ?? '');
-                $companies[$businessId]['persona'] = sales_crm_ghl_field($business, 'account_persona')
-                    ?: sales_crm_ghl_field($business, 'business.account_persona');
+                $companies[$businessId]['persona'] = sales_crm_ghl_persona_label(
+                    sales_crm_ghl_field($business, 'account_persona')
+                    ?: sales_crm_ghl_field($business, 'business.account_persona')
+                );
             }
         }
     }
@@ -584,6 +654,7 @@ function sales_crm_ghl_load(): array
             'stage' => $stages[(string) ($opp['pipelineStageId'] ?? '')] ?? 'Unknown stage',
             'status' => sales_crm_ghl_text($opp['status'] ?? ''),
             'owner' => $owner($opp['assignedTo'] ?? ''),
+            'owner_id' => sales_crm_ghl_text($opp['assignedTo'] ?? ''),
             'source' => $custom($opp, 'na_lead_source') ?: sales_crm_ghl_text($opp['source'] ?? ''),
             'opportunity_source' => sales_crm_ghl_text($opp['source'] ?? ''),
             'event' => $custom($opp, 'na_source_event'),
@@ -714,6 +785,63 @@ function sales_crm_ghl_load(): array
                 'rep' => '',
                 'at' => $at,
             ];
+        }
+    }
+
+    $sharedContacts = [];
+    foreach ($opportunities as $opp) {
+        $cid = sales_crm_ghl_text($opp['contactId'] ?? ($opp['contact']['id'] ?? ''));
+        $source = sales_crm_ghl_text($opp['source'] ?? '');
+        if (sales_crm_ghl_shared_text($source)
+            || sales_crm_ghl_shared_text($custom($opp, 'na_lead_source'))
+            || strcasecmp($custom($opp, 'na_wells_referral'), 'Yes') === 0
+            || $custom($opp, 'na_referring_wells_rep') !== ''
+            || $custom($opp, 'na_source_wells_opportunity_id') !== '') {
+            $sharedContacts[$cid] = true;
+        }
+    }
+    foreach ($store['contacts'] as &$contactRow) {
+        if (isset($sharedContacts[$contactRow['id']]) || sales_crm_ghl_shared_text((string) $contactRow['source'])) {
+            $contactRow['shared_wells'] = true;
+        }
+    }
+    unset($contactRow);
+
+    // Contacts can also belong to opportunities in another pipeline.
+    if ($detailContact !== '' && !isset($sharedContacts[$detailContact])) {
+        $related = sales_crm_ghl_batch(['related' => sales_crm_ghl_request('/opportunities/search', [
+            'location_id' => $location,
+            'contact_id' => $detailContact,
+            'status' => 'all',
+            'limit' => 100,
+        ])], ['related' => 'Unable to check whether this contact is shared with another pipeline.'])['related'];
+        foreach (($related['opportunities'] ?? []) as $row) {
+            if (is_array($row) && sales_crm_ghl_text($row['contactId'] ?? '') === $detailContact
+                && sales_crm_ghl_in_location($row, $location) && ($row['pipelineId'] ?? '') !== $pipelineId) {
+                foreach ($store['contacts'] as &$contactRow) {
+                    if ($contactRow['id'] === $detailContact) {
+                        $contactRow['shared_wells'] = true;
+                    }
+                }
+                unset($contactRow);
+            }
+        }
+    }
+
+    if ($page === 'interact.php' && ($_GET['mode'] ?? '') !== 'history') {
+        $calendarData = sales_crm_ghl_batch(
+            ['calendars' => sales_crm_ghl_request('/calendars/', ['locationId' => $location])],
+            ['calendars' => 'Calendars could not be loaded from GoHighLevel.']
+        );
+        $store['calendars'] = [];
+        foreach (($calendarData['calendars']['calendars'] ?? []) as $calendar) {
+            if (!is_array($calendar) || empty($calendar['id']) || (isset($calendar['isActive']) && !$calendar['isActive'])) {
+                continue;
+            }
+            $name = sales_crm_ghl_text($calendar['name'] ?? '');
+            if ($name !== '' && !sales_crm_ghl_shared_text($name)) {
+                $store['calendars'][(string) $calendar['id']] = $name;
+            }
         }
     }
 

@@ -50,7 +50,7 @@ function sales_crm_render_start(string $title, string $active): void
       <p class="sales-crm-hub-links">
         <a class="breadcrumb" href="<?= htmlspecialchars($hubBack['href']) ?>"><?= htmlspecialchars($hubBack['label']) ?></a>
         <?php if (sales_crm_is_live()): ?>
-          <span class="sales-crm-prototype">GoHighLevel records · Read-only · Make changes in GoHighLevel</span>
+          <span class="sales-crm-prototype">GoHighLevel records · <?= (sales_crm_can('create') || sales_crm_can('update')) ? 'Changes are saved to GoHighLevel' : 'Read-only for your role' ?></span>
         <?php elseif (!$local): ?>
           <span class="sales-crm-prototype">CRM prototype · Sample records · Changes are not sent to GoHighLevel</span>
         <?php endif; ?>
@@ -91,12 +91,20 @@ function sales_crm_notice(?array $result): void
     }
     $state = (string) ($result['state'] ?? '');
     $class = $state === 'saved' ? 'is-success' : ($state === 'pending' ? 'is-pending' : 'is-error');
-    $message = (string) ($result['error'] ?? ($state === 'pending' ? 'Saved as tentative. Confirm when back online.' : 'Saved.'));
+    $message = (string) ($result['error'] ?? ($result['message'] ?? ($state === 'pending' ? 'Saved as tentative. Confirm when back online.' : 'Saved.')));
     if (!empty($result['duplicate'])) {
         $message = 'Already saved. Retry did not create a duplicate.';
     }
     echo '<div class="admin-notice ' . sales_crm_h($class) . '" role="status">' . sales_crm_h($message);
-    if (!empty($result['ok']) && empty($result['duplicate'])) {
+    if (!empty($result['live']) && empty($result['ok']) && !empty($result['contact_id'])) {
+        echo ' <a href="/sales-crm/contact.php?id=' . rawurlencode((string) $result['contact_id']) . '">View saved contact</a>';
+    }
+    if (!empty($result['live']) && !empty($result['visible_matches'])) {
+        foreach ($result['visible_matches'] as $matchId) {
+            echo ' <a href="/sales-crm/contact.php?id=' . rawurlencode((string) $matchId) . '">View existing contact</a>';
+        }
+    }
+    if (!empty($result['ok']) && empty($result['duplicate']) && !sales_crm_is_live()) {
         echo ' <form method="post" action="/sales-crm/action.php" class="sales-crm-inline-form">';
         echo '<input type="hidden" name="csrf" value="' . sales_crm_h(sales_crm_csrf_token()) . '" />';
         echo '<input type="hidden" name="action" value="undo" />';
@@ -118,7 +126,11 @@ function sales_crm_contact_link(array $store, ?string $contactId): string
 function sales_crm_can(string $action): bool
 {
     if (sales_crm_is_live()) {
-        return false;
+        return match ($action) {
+            'create' => auth_can_create('ContactsList'),
+            'update' => auth_can_update('ContactsList'),
+            default => false,
+        };
     }
     if (sales_crm_is_local_prototype()) {
         return true;
@@ -158,6 +170,34 @@ function sales_crm_complete_task_form(array $task, string $return): string
         . '<input type="hidden" name="csrf" value="' . sales_crm_h(sales_crm_csrf_token()) . '" />'
         . '<input type="hidden" name="action" value="complete_task" />'
         . '<input type="hidden" name="task_id" value="' . sales_crm_h((string) $task['id']) . '" />'
+        . (sales_crm_is_live()
+            ? '<input type="hidden" name="contact_id" value="' . sales_crm_h((string) ($task['contact_id'] ?? '')) . '" />'
+                . sales_crm_request_field()
+            : '')
         . '<input type="hidden" name="return" value="' . sales_crm_h($return) . '" />'
         . '<button class="sales-crm-action sales-crm-action--update" type="submit">Mark done</button></form>';
+}
+
+function sales_crm_request_field(array $draft = []): string
+{
+    if (!sales_crm_is_live()) {
+        return '';
+    }
+    $id = (string) ($draft['request_id'] ?? '');
+    if ($id === '') {
+        $id = bin2hex(random_bytes(12));
+    }
+    return '<input type="hidden" name="request_id" value="' . sales_crm_h($id) . '" />';
+}
+
+function sales_crm_original_fields(array $values): string
+{
+    if (!sales_crm_is_live()) {
+        return '';
+    }
+    $html = '';
+    foreach ($values as $key => $value) {
+        $html .= '<input type="hidden" name="original[' . sales_crm_h((string) $key) . ']" value="' . sales_crm_h((string) $value) . '" />';
+    }
+    return $html;
 }
