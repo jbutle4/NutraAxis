@@ -326,6 +326,30 @@
   margin: 0 0 12px;
   grid-template-columns: minmax(7rem, 8.5rem) minmax(0, 1fr);
 }
+.sales-crm-related-opportunity {
+  align-items: baseline;
+}
+.sales-crm-shell .admin-form .sales-crm-related-opportunity > .form-static {
+  grid-column: 2;
+}
+.sales-crm-shell .admin-form .sales-crm-related-opportunity > label {
+  color: #18343a;
+  font-weight: 700;
+}
+.sales-crm-opportunity-name {
+  color: #12343c;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.sales-crm-opportunity-name strong { font-weight: 700; }
+.sales-crm-opportunity-name:hover { text-decoration: underline; }
+.sales-crm-history-scope {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #18343a;
+}
 .sales-crm-shell .admin-form .form-input {
   box-sizing: border-box;
   padding: 8px 10px;
@@ -505,6 +529,9 @@
   }
   .sales-crm-shell .sales-crm-filters .form-group {
     grid-template-columns: minmax(5.5rem, 32%) minmax(0, 1fr);
+  }
+  .sales-crm-shell .admin-form .sales-crm-related-opportunity > .form-static {
+    grid-column: 2;
   }
   .sales-crm-shell .sales-crm-table td > :not(:first-child) { grid-column: 2; }
 }
