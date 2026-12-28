@@ -1,13 +1,20 @@
 # NutraAxis Sales UI — field mapping and prototype notes
 
-CRM prototype available locally and in the Operations portal. Synthetic records only. Simulated GoHighLevel. No writes to GoHighLevel.
+The Operations portal displays read-only GoHighLevel records. The local prototype uses synthetic records and simulated GoHighLevel. Neither mode writes to GoHighLevel.
 
 ## Runtime
 
+GoHighLevel remains the system of record.
+
 - UI: `/sales-crm/`
-- Local store: `var/sales-crm/store.json` (gitignored)
-- Azure App Service store: `data/sales-crm/store.json` in the directory above the web root
-- Portal access requires Contacts List permission. Local prototype mode: localhost or PHP CLI server, and not Azure App Service
+- Azure App Service reads live records from the existing NutraAxis opportunities pipeline using the server-side `GHL_CRM_TOKEN` and `GHL_CRM_LOCATION_ID` settings. The CRM does not use the marketing token `GHL_PIT`.
+- The portal shows opportunities in that pipeline and their linked contacts, companies, tasks, appointments, and Sales Activity records. Records are read on each page request and are not copied into a CRM database.
+- Live CRM screens are read-only. Creating, updating, completing tasks, retrying, undoing, and resetting are disabled in the portal.
+- If GoHighLevel cannot be read, the portal shows an error and does not substitute sample records.
+- Local prototype store: `var/sales-crm/store.json` (gitignored). Local prototype mode runs on localhost or the PHP CLI server and uses synthetic records.
+- The previous Azure prototype store, `data/sales-crm/store.json` above the web root, is no longer read or changed by the live CRM.
+- Portal access requires Contacts List read permission.
+
 - Pipeline reused: `BAIyEPHpYLsKFdlnDLXP`
 
 ## Mapping
@@ -25,6 +32,10 @@ CRM prototype available locally and in the Operations portal. Synthetic records 
 | Appointment | Calendar event | A booking is not a completed visit. Offline bookings stay tentative. |
 | Log Interaction | Sales Activity plus optional task or appointment | Activity Type, Notes, Next Action, Next Action Date. |
 | New NutraAxis contact tag | `nutraaxis-intake-only` | Never apply this tag to a shared Wells contact. |
+
+## Live read tests
+
+`scripts/test-sales-crm-ghl.php` uses synthetic responses to test field mapping, pipeline isolation, pagination, errors, and blocked writes.
 
 ## Acceptance cases covered by `scripts/test-sales-crm.php`
 

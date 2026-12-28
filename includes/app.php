@@ -1562,13 +1562,21 @@ function app_marketing_submodules(): array
     return $marketingSubModules;
 }
 
+function sales_crm_hub_description(): string
+{
+    require_once __DIR__ . '/sales-crm-ghl.php';
+    return sales_crm_is_live()
+        ? 'View leads, opportunities, follow-up tasks, and interactions from GoHighLevel.'
+        : 'CRM prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GoHighLevel only.';
+}
+
 function app_sales_hub_submodules(): array
 {
     $items = [
         [
             'slug'    => 'sales-crm',
             'title'   => 'NutraAxis Sales',
-            'desc'    => 'CRM prototype for leads, opportunities, follow-up tasks, and interaction logging. Simulated GoHighLevel only.',
+            'desc'    => sales_crm_hub_description(),
             'href'    => '/sales-crm/',
             'icon'    => 'sales',
             'section' => 'crm',

@@ -102,7 +102,7 @@ sales_crm_render_start('My Day', 'day');
                 <?php else: ?>
                   <strong><?= sales_crm_h($task['title']) ?></strong>
                 <?php endif; ?>
-                <span>Due <?= sales_crm_h($task['due']) ?> · <?= sales_crm_contact_link($store, $task['contact_id'] ?? null) ?></span>
+                <span><?= $task['due'] !== '' ? 'Due ' . sales_crm_h($task['due']) : 'No due date' ?> · <?= sales_crm_contact_link($store, $task['contact_id'] ?? null) ?></span>
               </div>
               <?= sales_crm_complete_task_form($task, '/sales-crm/') ?>
             </li>
@@ -125,7 +125,7 @@ sales_crm_render_start('My Day', 'day');
           <?php foreach (array_slice($day['activities'], 0, 8) as $activity): ?>
           <li>
             <div class="sales-crm-list-main">
-              <strong><?= sales_crm_h($activity['channel']) ?> · <?= sales_crm_h($activity['outcome']) ?></strong>
+              <strong><?= sales_crm_h(implode(' · ', array_filter([$activity['channel'], $activity['outcome']], static fn($v): bool => (string) $v !== ''))) ?></strong>
               <span><?= sales_crm_contact_link($store, $activity['contact_id'] ?? null) ?></span>
             </div>
             <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>

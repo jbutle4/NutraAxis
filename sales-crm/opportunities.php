@@ -22,7 +22,7 @@ sales_crm_render_start('My Opportunities', 'opps');
         <div>
           <div class="section-label">Sales</div>
           <h1>My Opportunities</h1>
-          <p class="page-lead">Review the NutraAxis pipeline or edit an existing opportunity.</p>
+          <p class="page-lead"><?= sales_crm_is_live() ? 'Review the NutraAxis pipeline in GoHighLevel.' : 'Review the NutraAxis pipeline or edit an existing opportunity.' ?></p>
         </div>
         <?php if (sales_crm_can('create')): ?>
         <a class="sales-crm-action sales-crm-action--create" href="/sales-crm/leads.php?mode=create">+ Create lead</a>
@@ -39,7 +39,7 @@ sales_crm_render_start('My Opportunities', 'opps');
             <label for="stage">Stage</label>
             <select class="form-input" id="stage" name="stage">
               <option value="">All stages</option>
-              <?php foreach (sales_crm_stages() as $item): ?>
+              <?php foreach (($store['stages'] ?? sales_crm_stages()) as $item): ?>
               <option value="<?= sales_crm_h($item) ?>" <?= $stage === $item ? 'selected' : '' ?>><?= sales_crm_h($item) ?></option>
               <?php endforeach; ?>
             </select>
@@ -48,7 +48,7 @@ sales_crm_render_start('My Opportunities', 'opps');
             <label for="source">Source</label>
             <select class="form-input" id="source" name="source">
               <option value="">All sources</option>
-              <?php foreach (sales_crm_lead_sources() as $item): ?>
+              <?php foreach (sales_crm_is_live() ? array_values(array_unique(array_filter(array_column($store['opportunities'], 'source'), static fn(string $v): bool => $v !== ''))) : sales_crm_lead_sources() as $item): ?>
               <option value="<?= sales_crm_h($item) ?>" <?= $source === $item ? 'selected' : '' ?>><?= sales_crm_h($item) ?></option>
               <?php endforeach; ?>
             </select>
@@ -72,7 +72,7 @@ sales_crm_render_start('My Opportunities', 'opps');
           <p class="sales-crm-empty">No opportunities match these filters.</p>
         <?php elseif ($view === 'board'): ?>
         <div class="sales-crm-board">
-          <?php foreach (sales_crm_stages() as $item): ?>
+          <?php foreach (($store['stages'] ?? sales_crm_stages()) as $item): ?>
           <?php $column = array_values(array_filter($opps, fn(array $opp): bool => ($opp['stage'] ?? '') === $item)); ?>
           <section class="sales-crm-board-col">
             <h2><?= sales_crm_h($item) ?> <span class="sales-crm-count"><?= count($column) ?></span></h2>
@@ -102,7 +102,7 @@ sales_crm_render_start('My Opportunities', 'opps');
               <?php
                 $next = null;
                 foreach ($store['tasks'] as $task) {
-                    if (($task['opportunity_id'] ?? '') === $opp['id'] && empty($task['completed'])) {
+                    if (sales_crm_related_to_opportunity($store, $task, $opp) && empty($task['completed'])) {
                         $next = $task;
                         break;
                     }
