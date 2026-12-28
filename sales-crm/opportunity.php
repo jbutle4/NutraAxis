@@ -123,17 +123,15 @@ sales_crm_render_start($opp['name'], 'opps');
           </section>
           <section class="sales-crm-card sales-crm-card--read">
             <div class="sales-crm-card-head"><h2>Interaction history</h2><?= sales_crm_badge('read') ?></div>
-            <?php if (sales_crm_is_live()): ?>
-              <p class="form-hint">GoHighLevel records interactions on the contact.</p>
-            <?php endif; ?>
             <?php if ($activities === []): ?>
-              <p class="sales-crm-empty"><?= sales_crm_is_live() ? 'No interactions recorded for this contact.' : 'No interactions recorded for this opportunity.' ?></p>
+              <p class="sales-crm-empty">No interactions recorded for this opportunity.</p>
             <?php else: ?>
             <ul class="sales-crm-list">
               <?php foreach (array_reverse($activities) as $activity): ?>
               <li>
                 <div class="sales-crm-list-main">
                   <strong><?= sales_crm_h(implode(' · ', array_filter([$activity['channel'], $activity['outcome']], static fn($v): bool => (string) $v !== ''))) ?></strong>
+                  <span><?= sales_crm_h(sales_crm_activity_opportunity_text($store, $activity)) ?></span>
                   <?php if (($activity['notes'] ?? '') !== ''): ?><span><?= sales_crm_h($activity['notes']) ?></span><?php endif; ?>
                   <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>
                 </div>

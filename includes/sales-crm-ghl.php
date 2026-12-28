@@ -774,11 +774,13 @@ function sales_crm_ghl_load(): array
                 $at = $m[1];
             }
             $displayContact = in_array($detailContact, $linked, true) ? $detailContact : $linked[0];
+            $savedOpportunity = sales_crm_parse_opportunity_field(sales_crm_ghl_text($props['opportunity'] ?? ''));
             $store['activities'][] = [
                 'id' => sales_crm_ghl_text($record['id'] ?? ''),
                 'contact_id' => $displayContact,
                 'contact_ids' => $linked,
-                'opportunity_id' => '',
+                'opportunity_id' => $savedOpportunity['id'],
+                'opportunity_name' => $savedOpportunity['name'],
                 'channel' => $channel,
                 'outcome' => $topic,
                 'notes' => $notes,

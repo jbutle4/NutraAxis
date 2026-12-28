@@ -27,6 +27,10 @@ function sales_crm_write_fixture_reset(): void
                 'email' => 'outside@example.test', 'phone' => '+15550101003', 'tags' => [],
                 'additionalEmails' => [['email' => 'alias@example.test']],
             ],
+            'c3' => [
+                'id' => 'c3', 'locationId' => $location, 'firstName' => 'Noor', 'lastName' => 'Lead',
+                'email' => 'noor@example.test', 'phone' => '+15550101004', 'tags' => ['nutraaxis-intake-only'],
+            ],
         ],
         'opportunities' => [
             'o1' => [

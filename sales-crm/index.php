@@ -127,6 +127,7 @@ sales_crm_render_start('My Day', 'day');
             <div class="sales-crm-list-main">
               <strong><?= sales_crm_h(implode(' · ', array_filter([$activity['channel'], $activity['outcome']], static fn($v): bool => (string) $v !== ''))) ?></strong>
               <span><?= sales_crm_contact_link($store, $activity['contact_id'] ?? null) ?></span>
+              <span><?= sales_crm_h(sales_crm_activity_opportunity_text($store, $activity)) ?></span>
             </div>
             <span><?= sales_crm_h(substr((string) ($activity['at'] ?? ''), 0, 10)) ?></span>
           </li>
